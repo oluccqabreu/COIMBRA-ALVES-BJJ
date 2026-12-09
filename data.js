@@ -122,7 +122,8 @@ function withBundledGallery(data,initialized){
  return data;
 }
 const draftKey=key+'-draft';
-const revisionSignal=key+'-revision';
+ const revisionSignal=key+'-revision';
+ forgetLegacyContent(revisionSignal);
 const contentChannel='coimbra-site-content';
 let contentDatabase;
 
@@ -175,7 +176,7 @@ function getLocalContent(storageKey){
  });
 }
 function announcePublication(revision){
- try{localStorage.setItem(revisionSignal,String(revision))}catch{}
+ forgetLegacyContent(revisionSignal);
  if(typeof BroadcastChannel==='function'){
   try{
    const channel=new BroadcastChannel(contentChannel);
@@ -314,7 +315,6 @@ async function watch(row,changed){
    if(current.revision!==row.revision)changed();
   }catch{}finally{busy=false}
  };
- addEventListener('storage',event=>{if(event.key===revisionSignal||event.key===key||event.key===null)check()});
  addEventListener('focus',check);
  document.addEventListener('visibilitychange',check);
  if(typeof BroadcastChannel==='function'){

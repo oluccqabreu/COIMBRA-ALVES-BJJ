@@ -2495,7 +2495,7 @@ html body .section-header h1{font-family:var(--display-font);font-size:clamp(32p
 <footer class="site-footer">
 <div class="container footer-wrap"><a class="footer-brand" href="#inicio"><img class="brand-logo" src="assets/logo.png?v=transparente" alt="Coimbra Alves BJJ" width="680" height="299" loading="lazy" decoding="async"/></a><button aria-label="Pausar animações ambientais" class="motion-toggle" id="motionToggle" type="button"></button></div>
 </footer>
-<script src="data.js?v=local-only"></script><script>(async()=>{
+<script src="data.js?v=indexeddb-only"></script><script>(async()=>{
 const loaded=await Coimbra.publicData();
 const publication=window.COIMBRA_PUBLICATION;
 loaded.data.contact={...publication?.contact,...Object.fromEntries(Object.entries(loaded.data.contact).filter(([,value])=>typeof value==='string'))};
