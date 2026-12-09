@@ -144,7 +144,6 @@ input[type=range],input[type=checkbox]{accent-color:var(--accent)}
 .has-preview .preview-side{background:var(--bg-2);border-color:var(--line);border-radius:12px}
 #editForm .form-actions{padding-top:13px;border-top:1px solid var(--line)}
 .media-upload,.preview-gallery,.crop-stage{border-color:var(--line);background-color:var(--bg-2)}
-.media-storage-check{margin:0 0 15px}
 #login:not([hidden]){
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;overflow:hidden;
   width:min(820px,calc(100% - 28px));max-width:none;margin:clamp(26px,12vh,130px) auto;

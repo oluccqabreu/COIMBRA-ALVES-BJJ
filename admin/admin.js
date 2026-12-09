@@ -1,16 +1,16 @@
 (async()=>{
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), uid=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now()+'-'+Math.random().toString(36).slice(2), C=Coimbra;
-const sections={overview:'Visão geral',athletes:'Alunos',teachers:'Professores',championships:'Campeonatos e medalhas',ranking:'Ranking',gallery:'Galeria',news:'Notícias',products:'Loja',contact:'Fale conosco',history:'Histórico'};
+const sections={overview:'Visão geral',athletes:'Alunos',teachers:'Professores',championships:'Campeonatos e medalhas',ranking:'Ranking',gallery:'Galeria',news:'Notícias',products:'Loja',contact:'Fale conosco'};
 const def={master:[['name','Nome do mestre'],['belt','Faixa e grau'],['speciality','Especialidade'],['bio','Biografia','textarea'],['photo','Foto do mestre','image']],news:[['title','Título'],['date','Data de publicação','date'],['body','Texto da notícia','textarea'],['photo','Imagem','image']],products:[['name','Nome do produto'],['price','Preço unitário (ex.: 29,90)'],['currency','Moeda','select',['EUR','BRL']],['description','Descrição','textarea'],['variants','Tamanhos disponíveis','sizes'],['terms','Condições de pagamento, entrega ou retirada','textarea'],['photo','Foto principal do produto','image'],['hidden','Ocultar produto da loja','checkbox']],athletes:[['name','Nome'],['gender','Categoria do ranking','select',['Não definido','Masculino','Feminino']],['belt','Faixa','select',C.belts.map(([name])=>name)],['category','Categoria'],['rankPriority','Posição manual (0 = automática)','number'],['rankHidden','Excluir do ranking (mantém perfil e medalhas)','checkbox'],['photo','Foto','image']],teachers:[['name','Nome'],['belt','Faixa e grau'],['speciality','Especialidade'],['mode','Modalidade','select',['Gi','No-Gi','Gi & No-Gi']],['schedule','Horários'],['classes','Turmas'],['photo','Foto','image']],championships:[['name','Nome do campeonato'],['date','Data','date'],['city','Cidade'],['country','País'],['organizer','Organizador'],['mode','Modalidade','select',['Gi','No-Gi','Gi & No-Gi']],['fights','Lutas','number'],['entrants','Inscritos','number']],gallery:[['title','Título (opcional)'],['caption','Legenda (opcional)','textarea'],['image','Imagem de capa','image'],['video','V\u00eddeo','video'],['instagram','Link direto da publicação ou Reel do Instagram (opcional)']],contact:[['title','T\u00edtulo do Fale conosco'],['intro','Texto de apresenta\u00e7\u00e3o','textarea'],['phone','Telefone (DDI + n\u00famero)','tel'],['hours','Horários de atendimento','textarea'],['instagram','Instagram (nome de utilizador ou link do perfil)'],['email','E-mail','email'],['address','Endereço','textarea'],['whatsapp','WhatsApp (número internacional ou link)','tel']]};
-let undoSnapshot=null, previewBack=false, data,revision=0,page='overview',dirty=false,sb,editType,editId,editRecord,saving=false;
-const iconSet={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15.5-6.36L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15.5 6.36L3 16"></path></svg>',publish:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7-5-7 7-7-7"></path><path d="M5 21h14"></path></svg>',undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M20 20a8 8 0 0 0-8-8H4"></path></svg>',logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>',add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>',trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>',edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>'};
+let undoSnapshot=null, previewBack=false, data,revision=0,page='overview',dirty=false,editType,editId,editRecord,saving=false;
+const iconSet={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15.5-6.36L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15.5 6.36L3 16"></path></svg>',publish:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7-5-7 7-7-7"></path><path d="M5 21h14"></path></svg>',undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M20 20a8 8 0 0 0-8-8H4"></path></svg>',add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>',trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>',edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>'};
 const withIcon=(name,label)=>`<span class="ic" aria-hidden="true">${iconSet[name]||''}</span><span>${label}</span>`;
-function enhanceStaticButtons(){const map=[['siteLink','eye','Ver site'],['reload','refresh','Recarregar'],['publish','publish','Publicar alterações'],['undo','undo','Desfazer exclusão'],['logout','logout','Sair']];map.forEach(([id,icon,label])=>{const el=$(id);if(el&&!el.dataset.enhanced){el.innerHTML=withIcon(icon,label);el.dataset.enhanced='1';}})}
+function enhanceStaticButtons(){const map=[['siteLink','eye','Ver site'],['reload','refresh','Recarregar'],['publish','publish','Publicar na prévia'],['undo','undo','Desfazer exclusão']];map.forEach(([id,icon,label])=>{const el=$(id);if(el&&!el.dataset.enhanced){el.innerHTML=withIcon(icon,label);el.dataset.enhanced='1';}})}
 function ask({title='Confirmar ação',message='Deseja continuar?',ok='Confirmar',cancel='Cancelar',tone='default',icon='✦',overline='Confirmação'}={}){const dlg=$('confirmDialog');$('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmOk').innerHTML=withIcon(tone==='danger'?'trash':'publish',ok);$('confirmCancel').textContent=cancel;$('confirmOverline').textContent=overline;$('confirmIcon').textContent=icon;$('confirmOk').classList.toggle('danger',tone==='danger');$('confirmOk').classList.toggle('primary',tone!=='danger');return new Promise(resolve=>{let done=false;const finish=v=>{if(done)return;done=true;dlg.close();resolve(v)};$('confirmOk').onclick=()=>finish(true);$('confirmCancel').onclick=()=>finish(false);dlg.oncancel=e=>{e.preventDefault();finish(false)};dlg.showModal();});}
 
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
-let adminUserId=null,draftWrite=Promise.resolve(),draftVersion=0,draftSaved=true;
-let draftToken=null,staleDraft=null;
+let draftWrite=Promise.resolve(),draftVersion=0,draftSaved=true;
+let staleDraft=null;
 function draftStatus(message,error=false){
  const element=$('draftStatus');
  element.textContent=message;
@@ -19,16 +19,15 @@ function draftStatus(message,error=false){
 function change(){
  dirty=true;
  draftSaved=false;
- status('Alterações no rascunho. Publique para atualizar o site.');
+ status('Alterações no rascunho. Publique para atualizar a prévia.');
  $('publish').disabled=false;
- const snapshot=C.clone(data),base=revision,user=adminUserId,version=++draftVersion;
+ const snapshot=C.clone(data),base=revision,version=++draftVersion;
  draftStatus('A guardar rascunho…');
  $('retryDraft').hidden=true;
- draftWrite=draftWrite.then(()=>C.saveDraft(user,snapshot,base,draftToken)).then(token=>{
-  draftToken=token;
+ draftWrite=draftWrite.then(()=>C.saveDraft(snapshot,base)).then(()=>{
   if(version!==draftVersion)return;
   draftSaved=true;
-  draftStatus(C.configured?'Rascunho privado guardado na nuvem.':'Rascunho guardado neste navegador.');
+  draftStatus('Rascunho guardado neste navegador.');
  },error=>{
   if(version!==draftVersion)return;
   $('retryDraft').hidden=false;
@@ -125,13 +124,11 @@ const glyphs={
  news:mediaSvg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>'),
  products:mediaSvg('<path d="M4 8h16l1 13H3L4 8zm4 0V6a4 4 0 0 1 8 0v2"/>'),
  contact:mediaSvg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>'),
- history:mediaSvg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>')
 };
 const navigationGroups=[
  ['', ['overview']],
  ['Equipa',['athletes','teachers','championships','ranking']],
- ['Conteúdo',['news','gallery','products','contact']],
- ['Publicação',['history']]
+ ['Conteúdo',['news','gallery','products','contact']]
 ];
 const menuToggle=$('menuToggle');
 const side=menuToggle.closest('.side');
@@ -157,9 +154,8 @@ function nav(){
  enhanceStaticButtons();
 }
 
-function render(){nav();const el=$('content'); if(page==='overview'){const medals=data.championships.reduce((n,c)=>n+c.results.length,0);el.innerHTML=`<div class="welcome admin-welcome"><div><h2>Visão da academia</h2><p>Acompanhe a equipa e faça a gestão do conteúdo do site.</p></div><span class="pill">Revisão ${revision}</span></div><div class="stats">${[['Alunos',data.athletes.length,'athletes'],['Professores',data.teachers.length,'teachers'],['Campeonatos',data.championships.length,'championships'],['Medalhas',medals,'ranking']].map(([k,n,p])=>`<button class="stat" data-go="${p}"><span class="metric-icon">${glyphs[p]}</span><small>${k}</small><b>${n}</b><span class="metric-link">Gerenciar ↗</span></button>`).join('')}</div><div class="dash-grid"><div class="panel"><div class="panel-heading"><div><span class="overline">DESEMPENHO</span><h2>Líderes do ranking</h2></div><button data-go="ranking">Ver ranking ↗</button></div>${stats().filter(a=>!a.rankHidden).slice(0,4).map((a,i)=>`<div class="leader-row"><span class="position ${i===0?'gold':''}">${String(i+1).padStart(2,'0')}</span><img src="${C.image(a.photo)}" alt=""><div><strong>${esc(a.name)}</strong><small>${esc(a.belt)} · ${a.medals} medalhas</small></div><b>${a.points} <small>pts</small></b></div>`).join('')||'<p class="empty">Nenhum atleta classificado.</p>'}</div><div class="panel"><span class="overline">CONTEÚDO</span><h2>Acesso rápido</h2><div class="quick-grid">${[['athletes','Novo aluno'],['championships','Novo campeonato'],['gallery','Adicionar à galeria'],['news','Nova notícia'],['products','Novo produto'],['contact','Editar contactos']].map(([k,l])=>`<button data-create="${k}"><span>${glyphs[k]}</span>${l}<small>＋</small></button>`).join('')}</div><div class="section"><small>${C.configured?'Conexão à nuvem configurada':'Ambiente local · sem autenticação real'}</small><p>${dirty?'Rascunho com alterações':'Nenhuma alteração pendente'}</p></div></div></div>`;return;}
+function render(){nav();const el=$('content'); if(page==='overview'){const medals=data.championships.reduce((n,c)=>n+c.results.length,0);el.innerHTML=`<div class="welcome admin-welcome"><div><h2>Visão da academia</h2><p>Acompanhe a equipa e faça a gestão do conteúdo do site.</p></div><span class="pill">Revisão ${revision}</span></div><div class="stats">${[['Alunos',data.athletes.length,'athletes'],['Professores',data.teachers.length,'teachers'],['Campeonatos',data.championships.length,'championships'],['Medalhas',medals,'ranking']].map(([k,n,p])=>`<button class="stat" data-go="${p}"><span class="metric-icon">${glyphs[p]}</span><small>${k}</small><b>${n}</b><span class="metric-link">Gerenciar ↗</span></button>`).join('')}</div><div class="dash-grid"><div class="panel"><div class="panel-heading"><div><span class="overline">DESEMPENHO</span><h2>Líderes do ranking</h2></div><button data-go="ranking">Ver ranking ↗</button></div>${stats().filter(a=>!a.rankHidden).slice(0,4).map((a,i)=>`<div class="leader-row"><span class="position ${i===0?'gold':''}">${String(i+1).padStart(2,'0')}</span><img src="${C.image(a.photo)}" alt=""><div><strong>${esc(a.name)}</strong><small>${esc(a.belt)} · ${a.medals} medalhas</small></div><b>${a.points} <small>pts</small></b></div>`).join('')||'<p class="empty">Nenhum atleta classificado.</p>'}</div><div class="panel"><span class="overline">CONTEÚDO</span><h2>Acesso rápido</h2><div class="quick-grid">${[['athletes','Novo aluno'],['championships','Novo campeonato'],['gallery','Adicionar à galeria'],['news','Nova notícia'],['products','Novo produto'],['contact','Editar contactos']].map(([k,l])=>`<button data-create="${k}"><span>${glyphs[k]}</span>${l}<small>＋</small></button>`).join('')}</div><div class="section"><small>Dados guardados neste navegador</small><p>${dirty?'Rascunho com alterações':'Nenhuma alteração pendente'}</p></div></div></div>`;return;}
 if(page==='ranking'){el.innerHTML=`<div class="panel"><h2>Critério de classificação</h2><div class="fields section"><label>Ordenação<select id="rankMode"><option value="medals">Total de medalhas</option><option value="points">Pontuação</option><option value="manual">Posição manual do aluno</option></select></label>${['Ouro','Prata','Bronze'].map(k=>`<label>${k} · pontos<input data-points="${k}" type="number" min="0" max="10000" step="1" value="${data.points[k]}"></label>`).join('')}</div></div><div class="panel"><h2>Classificação atual</h2><div id="rankList"></div></div>`;$('rankMode').value=data.rankingMode;$('rankMode').onchange=e=>{data.rankingMode=e.target.value;change();rankList()};el.querySelectorAll('[data-points]').forEach(x=>x.onchange=()=>{data.points[x.dataset.points]=Math.round(Math.max(0,Math.min(10000,Number(x.value)||0)));x.value=data.points[x.dataset.points];change();rankList()});rankList();return;}
-if(page==='history'){el.innerHTML='<div class="panel"><h2>Histórico de publicação</h2><p id="historyList" class="muted">'+(C.configured?'Consultando...':'O histórico de versões fica disponível após conectar a nuvem.')+'</p></div>';if(C.configured)loadHistory();return;}
 if(page==='contact'){
  el.innerHTML=`<form id="settings" class="panel">
   <div class="fields">${def.contact.map(item=>field(item,data.contact[item[0]])).join('')}</div>
@@ -216,7 +212,6 @@ el.innerHTML=`${page==='teachers'?`<section class="panel master-settings"><div><
 function rankList(){const el=$('rankList');el.innerHTML=['Masculino','Feminino'].map(g=>`<section class="admin-rank-section"><h3>Ranking ${g.toLowerCase()}</h3><div class="admin-rank-grid">${[null,'Ouro','Prata','Bronze'].map(m=>`<div class="admin-rank-panel"><h4>${m?'Medalhas de '+m.toLowerCase():'Geral'}</h4>${C.ranking(data,g,m).map((a,i)=>`<div class="rankrow"><b>#${i+1}</b><strong>${esc(a.name)}</strong><span>${m?a.medalCounts[m]+' med.':a.totalMedals+' med.'}</span><span>${m?'':a.points+' pts'}</span></div>`).join('')||'<p class="empty">Sem classificação.</p>'}</div>`).join('')}</div></section>`).join('')+`<p class="muted">${data.athletes.filter(a=>a.gender==='Não definido').length} aluno(s) sem categoria definida.</p>`;}
 
 function list(){$('recordCount').textContent=data[page].length+' registros';const q=($('search')?.value||'').toLowerCase();$('list').innerHTML=data[page].filter(a=>String(a.name||a.title||a.caption||'Mídia sem título').toLowerCase().includes(q)).map(a=>`<article class="item">${page==='gallery'?mediaPreview(a):a.photo?`<img src="${C.image(a.photo)}" alt="">`:''}<div class="desc"><strong>${esc(a.name||a.title||(page==='gallery'?'Mídia sem título':'Sem nome'))}</strong><small>${esc(page==='championships'?[a.date,a.results.length?`${a.results.length} medalha(s)`:''].filter(Boolean).join(' \u00b7 '):a.belt||a.caption||(page==='news'?a.date:page==='products'?[a.currency,a.price,a.hidden?'Oculto':''].filter(Boolean).join(' · '):''))}</small>${page==='athletes'?`<span class="record-tag">${(a.gender||'Não definido')+' · '+(a.rankHidden?'Fora do ranking':a.gender==='Não definido'?'Sem categoria':'No ranking')}</span>`:''}</div><div class="actions"><button data-edit="${esc(a.id)}">${withIcon('edit','Editar')}</button><button class="danger" data-delete="${esc(a.id)}">${withIcon('trash','Excluir')}</button></div></article>`).join('')||'<p class="empty">Nenhum registro encontrado.</p>';}
-async function loadHistory(){const {data:rows,error}=await sb.from('site_history').select('revision,published_at').order('revision',{ascending:false}).limit(30);if(!$('historyList'))return;$('historyList').innerHTML=error?esc(error.message):rows.map(r=>`<div class="rankrow"><b>#${r.revision}</b><span>${esc(new Date(r.published_at).toLocaleString('pt-BR'))}</span></div>`).join('')||'Nenhuma publicação.';}
 function moveInstagramLink(fields){
  const link=C.instagramPost(fields.video.value);
  if(!link)return true;
@@ -238,7 +233,7 @@ $('eventUpload').onchange=async e=>{
  const record=editRecord;
  if(file.type.startsWith('video/')){
   await uploading(async()=>{
-   const url=await uploadWithProgress(file);
+   const url=await C.upload(file);
    if(editRecord===record&&$('editor').open)addEventVideo(url);
   });
  }else{
@@ -292,7 +287,7 @@ $('eventUpload').onchange=async e=>{
   if(!['video/mp4','video/webm'].includes(file.type)){$('editError').textContent='Use MP4 ou WebM.';return;}
   const record=editRecord;
   await uploading(async()=>{
-   const url=await uploadWithProgress(file);
+   const url=await C.upload(file);
    if(editRecord!==record||!$('editor').open)return;
    if(!uploadedVideo){
     uploadedVideo=document.createElement('input');
@@ -364,11 +359,6 @@ $('rotateCrop').onclick=()=>{cropAngle=(cropAngle+90)%360;drawCrop()};$('resetCr
 canvas.onpointerdown=e=>{cropDrag={x:e.clientX,y:e.clientY,px:Number($('cropX').value),py:Number($('cropY').value)};canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!cropDrag)return;$('cropX').value=Math.max(-100,Math.min(100,cropDrag.px+(e.clientX-cropDrag.x)/canvas.clientWidth*200));$('cropY').value=Math.max(-100,Math.min(100,cropDrag.py+(e.clientY-cropDrag.y)/canvas.clientHeight*200));drawCrop()};canvas.onpointerup=canvas.onpointercancel=()=>cropDrag=null;
 $('cancelCrop').onclick=()=>{if(!cropBusy)crop.close()};crop.oncancel=e=>{if(cropBusy)e.preventDefault()};crop.onclose=()=>{if(cropObjectUrl)URL.revokeObjectURL(cropObjectUrl);cropObjectUrl=null;cropImage=null;cropCallback=null;};$('applyCrop').onclick=async()=>{if(cropBusy||!cropImage)return;cropBusy=true;$('applyCrop').disabled=$('cancelCrop').disabled=true;try{const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Não foi possível exportar a imagem.')),'image/png'));const url=await C.upload(new File([blob],'coimbra.png',{type:'image/png'}));await cropCallback(url);crop.close();updatePreview()}catch(e){$('cropError').textContent=e.message||'Falha ao salvar a imagem.'}finally{cropBusy=false;$('applyCrop').disabled=$('cancelCrop').disabled=false}};
 
-function uploadWithProgress(file){
- return C.upload(file,{onProgress:(sent,total)=>{
-  if(total)$('editError').textContent=`A enviar arquivo: ${Math.round(sent/total*100)}%.`;
- }});
-}
 let mediaUploadBusy=false;
 async function uploading(fn){
  if(mediaUploadBusy)return;
@@ -418,7 +408,7 @@ function renderPhotos(){
    item[key]=url;
    renderPhotos();
   };
-  if(file.type.startsWith('video/'))await uploading(async()=>replace('video',await uploadWithProgress(file)));
+  if(file.type.startsWith('video/'))await uploading(async()=>replace('video',await C.upload(file)));
   else await openCrop(file,'event',url=>replace('image',url));
  });
  host.querySelectorAll('[data-remove-photo]').forEach(button=>button.onclick=()=>{
@@ -472,7 +462,7 @@ if(editType==='products'){
 }
 if(editType==='championships'){record.results=editRecord.results;record.photos=editRecord.photos;}if(editType==='master'){data.master=record;}
 else if(editId){data[editType]=data[editType].map(x=>x.id===editId?record:x)}else data[editType].push(record);if(editType==='athletes')applyStudentResults(data,record.id);$('editor').close();change();render();};$('close').onclick=$('cancel').onclick=()=>$('editor').close();
-$('nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b){page=b.dataset.page;setMenuOpen(false);render();$('title').focus()}};$('content').onclick=async e=>{if(e.target.closest('[data-master]')){openEditor(null,'master');return;}const go=e.target.closest('[data-go]'),create=e.target.closest('[data-create]'),add=e.target.closest('[data-add]'),edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(go||create){page=(go||create).dataset[go?'go':'create'];render();if(create&&page!=='contact')openEditor();return;}if(add)openEditor();if(edit)openEditor(edit.dataset.edit);if(del){const id=del.dataset.delete;const row=data[page].find(a=>a.id===id);const count=page==='athletes'?data.championships.reduce((n,c)=>n+c.results.filter(r=>r.athlete===id).length,0):page==='championships'?row.results.length:0;const impact=page==='athletes'?` O aluno sairá do ranking e ${count} resultado(s) vinculado(s) serão removidos dos campeonatos.`:page==='championships'?` ${count} medalha(s) serão removidas e o ranking será recalculado.`:'';const ok=await ask({title:'Excluir registro',message:`${row.name||row.title||'A mídia sem título'} será removido do rascunho.${impact} A alteração só ficará pública após publicar.`,ok:'Excluir',cancel:'Cancelar',tone:'danger',icon:'✕',overline:'Ação crítica'});if(ok){undoSnapshot=C.clone(data);if(page==='athletes')data.championships.forEach(c=>c.results=c.results.filter(r=>r.athlete!==id));data[page]=data[page].filter(a=>a.id!==id);change();render();$('undo').hidden=false;status('Registro excluído do rascunho · ranking recalculado.');}}};
+$('nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b){page=b.dataset.page;setMenuOpen(false);render();$('title').focus()}};$('content').onclick=async e=>{if(e.target.closest('[data-master]')){openEditor(null,'master');return;}const go=e.target.closest('[data-go]'),create=e.target.closest('[data-create]'),add=e.target.closest('[data-add]'),edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(go||create){page=(go||create).dataset[go?'go':'create'];render();if(create&&page!=='contact')openEditor();return;}if(add)openEditor();if(edit)openEditor(edit.dataset.edit);if(del){const id=del.dataset.delete;const row=data[page].find(a=>a.id===id);const count=page==='athletes'?data.championships.reduce((n,c)=>n+c.results.filter(r=>r.athlete===id).length,0):page==='championships'?row.results.length:0;const impact=page==='athletes'?` O aluno sairá do ranking e ${count} resultado(s) vinculado(s) serão removidos dos campeonatos.`:page==='championships'?` ${count} medalha(s) serão removidas e o ranking será recalculado.`:'';const ok=await ask({title:'Excluir registro',message:`${row.name||row.title||'A mídia sem título'} será removido do rascunho.${impact} A alteração aparecerá na prévia após publicar.`,ok:'Excluir',cancel:'Cancelar',tone:'danger',icon:'✕',overline:'Ação crítica'});if(ok){undoSnapshot=C.clone(data);if(page==='athletes')data.championships.forEach(c=>c.results=c.results.filter(r=>r.athlete!==id));data[page]=data[page].filter(a=>a.id!==id);change();render();$('undo').hidden=false;status('Registro excluído do rascunho · ranking recalculado.');}}};
 $('undo').onclick=async()=>{if(!undoSnapshot)return;const ok=await ask({title:'Restaurar rascunho',message:'O estado anterior à última exclusão será restaurado. Alterações feitas depois dela serão descartadas.',ok:'Restaurar',cancel:'Manter atual',icon:'↺',overline:'Recuperação'});if(!ok)return;data=undoSnapshot;undoSnapshot=null;$('undo').hidden=true;change();render();};
 async function load(){
  const row=await C.read();
@@ -481,18 +471,16 @@ async function load(){
  dirty=false;
  draftSaved=true;
  undoSnapshot=null;
- draftToken=null;
  staleDraft=null;
  $('content').inert=false;
  $('retryDraft').hidden=true;
  draftStatus('');
  try{
-  const draft=await C.readDraft(adminUserId);
-  draftToken=draft?.token??null;
+  const draft=await C.readDraft();
   if(draft?.revision===revision){
    data=draft.data;
    dirty=true;
-   draftStatus('Rascunho recuperado. Publique para atualizar o site.');
+   draftStatus('Rascunho recuperado. Publique para atualizar a prévia.');
   }else if(draft){
    staleDraft=draft;
    $('content').inert=true;
@@ -517,11 +505,10 @@ $('reload').onclick=async()=>{
  $('reload').disabled=true;
  $('publish').disabled=true;
  $('undo').disabled=true;
- $('logout').disabled=true;
  $('retryDraft').disabled=true;
  try{
   await draftWrite;
-  if(dirty||staleDraft)await C.clearDraft(adminUserId,staleDraft?.revision??revision,draftToken);
+  if(dirty||staleDraft)await C.clearDraft(staleDraft?.revision??revision);
   await load();
  }catch(e){
   $('content').inert=wasInert;
@@ -530,13 +517,12 @@ $('reload').onclick=async()=>{
   $('reload').disabled=false;
   $('publish').disabled=!dirty;
   $('undo').disabled=false;
-  $('logout').disabled=false;
   $('retryDraft').disabled=false;
  }
 };
 $('publish').onclick=async()=>{
  if(saving||!dirty)return;
- const ok=await ask({title:C.configured?'Publicar alterações':'Publicar neste navegador',message:C.configured?'As alterações vão aparecer no site público.':'Os dados serão salvos neste navegador.',ok:C.configured?'Publicar agora':'Salvar agora',cancel:'Cancelar',overline:'Publicação'});
+ const ok=await ask({title:'Publicar na prévia',message:'A prévia do site será atualizada neste navegador.',ok:'Salvar agora',cancel:'Cancelar',overline:'Publicação'});
  if(!ok||saving)return;
  saving=true;
  $('publish').disabled=true;
@@ -544,23 +530,20 @@ $('publish').onclick=async()=>{
  $('nav').inert=true;
  $('reload').disabled=true;
  $('undo').disabled=true;
- $('logout').disabled=true;
  $('retryDraft').disabled=true;
  const base=revision;
  try{
   await draftWrite;
-  if(C.configured&&!draftSaved)throw Error('Guarde o rascunho com sucesso antes de publicar.');
   revision=await C.save(data,base);
   dirty=false;
   draftSaved=true;
   undoSnapshot=null;
   $('undo').hidden=true;
   render();
-  status((C.configured?'Publicado na nuvem':'Salvo neste navegador')+' · revisão '+revision);
+  status('Salvo neste navegador'+' · revisão '+revision);
   draftStatus('');
   try{
-   await C.clearDraft(adminUserId,base,draftToken);
-   draftToken=null;
+   await C.clearDraft(base);
   }catch{draftStatus('Publicação concluída. O rascunho anterior não pôde ser removido.',true)}
  }catch(e){
   status(e.message||'Não foi possível publicar.',true);
@@ -571,59 +554,15 @@ $('publish').onclick=async()=>{
   $('nav').inert=false;
   $('reload').disabled=false;
   $('undo').disabled=false;
-  $('logout').disabled=false;
   $('retryDraft').disabled=false;
  }
 };
 addEventListener('beforeunload',e=>{if(dirty&&!draftSaved){e.preventDefault();e.returnValue=''}});
-async function verifyMediaStorage(){
- const button=$('checkMediaStorage'),result=$('mediaStorageStatus');
- button.disabled=true;
- result.textContent='A verificar Storage?';
- try{
-  await C.checkMediaStorage();
-  result.textContent='Bucket pronto para fotos e vídeos. Faça um envio de teste para confirmar as permissões.';
- }catch(error){
-  result.textContent=error.message;
- }finally{
-  button.disabled=false;
- }
-}
-$('checkMediaStorage').onclick=verifyMediaStorage;
-async function access(){
- $('app').hidden=true;
- if(C.configured){
-  const {data:session}=await sb.auth.getSession();
-  if(!session.session){adminUserId=null;$('login').hidden=false;return;}
-  const {data:allowed,error}=await sb.rpc('is_coimbra_admin');
-  if(error||!allowed){
-   await sb.auth.signOut();
-   adminUserId=null;
-   $('login').hidden=false;
-   $('loginError').textContent='Conta sem autorização administrativa.';
-   return;
-  }
-  adminUserId=session.session.user.id;
- }else if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&location.protocol!=='file:'){
-  $('setupNotice').hidden=false;
-  return;
- }
- $('login').hidden=true;
- $('mode').textContent=C.configured?'Nuvem':'Pré-visualização local';
- $('logout').hidden=!C.configured;
- $('mediaStoragePanel').hidden=!C.configured;
+try{
  await load();
  $('app').hidden=false;
+}catch(error){
+ $('loadNotice').hidden=false;
+ $('loadMessage').textContent=error.message||'Não foi possível carregar os dados locais.';
 }
-$('loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$('loginError').textContent='Entrando…';try{const {error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;e.target.reset();$('loginError').textContent='';await access()}catch(e){$('loginError').textContent=e.message||'Falha no login.'}};$('logout').onclick=async()=>{
- await draftWrite;
- if(dirty&&!draftSaved){
-  const ok=await ask({title:'Sair da sessão?',message:'O rascunho não foi guardado. As alterações podem perder-se ao sair.',ok:'Sair',cancel:'Cancelar'});
-  if(!ok)return;
- }
- const {error}=await sb.auth.signOut();
- if(error){status(error.message,true);return;}
- dirty=false;
- await access();
-};try{sb=await C.client();await access()}catch(e){$('login').hidden=false;$('loginError').textContent=e.message||'Não foi possível iniciar o sistema.';}
 })();

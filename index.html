@@ -1931,7 +1931,6 @@ html body .event-detail-section h2{margin:0 0 14px;font-family:var(--display-fon
   html:not(.motion-paused) .instagram-card-caption{transition:opacity .24s ease}
 }
 
-.instagram-gallery-status{margin:0 0 10px;color:var(--muted)}
 @media(max-width:760px){.instagram-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.instagram-feed{grid-template-columns:minmax(0,1fr)}}
 .gallery-slide video{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#08090b}
@@ -2373,7 +2372,6 @@ html body .section-header h1{font-family:var(--display-font);font-size:clamp(32p
     <h2 id="instagramGalleryTitle">Instagram</h2>
     <a class="btn btn-secondary" id="instagramGalleryProfile" target="_blank" rel="noopener noreferrer" hidden>Seguir no Instagram</a>
   </header>
-  <p class="instagram-gallery-status" id="instagramGalleryStatus" role="status" hidden></p>
   <div class="instagram-feed" id="instagramGalleryFeed"></div>
 </section>
 </div>
@@ -2497,7 +2495,7 @@ html body .section-header h1{font-family:var(--display-font);font-size:clamp(32p
 <footer class="site-footer">
 <div class="container footer-wrap"><a class="footer-brand" href="#inicio"><img class="brand-logo" src="assets/logo.png?v=transparente" alt="Coimbra Alves BJJ" width="680" height="299" loading="lazy" decoding="async"/></a><button aria-label="Pausar animações ambientais" class="motion-toggle" id="motionToggle" type="button"></button></div>
 </footer>
-<script src="config.js"></script><script src="data.js?v=cloud-drafts"></script><script>(async()=>{
+<script src="data.js?v=local-only"></script><script>(async()=>{
 const loaded=await Coimbra.publicData();
 const publication=window.COIMBRA_PUBLICATION;
 loaded.data.contact={...publication?.contact,...Object.fromEntries(Object.entries(loaded.data.contact).filter(([,value])=>typeof value==='string'))};
@@ -2839,12 +2837,10 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
         </button>`
       : photoPreview(image,label);
   }
-  let instagramRequest;
   function renderInstagramGallery(){
     const section=document.getElementById('instagramGallery');
     const profile=document.getElementById('instagramGalleryProfile');
     const feed=document.getElementById('instagramGalleryFeed');
-    const status=document.getElementById('instagramGalleryStatus');
     const handle=Coimbra.instagramProfile(raw.contact.instagram);
     const manual=raw.gallery.flatMap(item=>{
       const url=Coimbra.instagramPost(item.instagram);
@@ -2853,55 +2849,34 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
     });
     profile.hidden=!handle;
     if(handle)profile.href='https://www.instagram.com/'+encodeURIComponent(handle)+'/';
-    section.hidden=!(handle||manual.length||Coimbra.instagramFeedEnabled);
+    section.hidden=!(handle||manual.length);
 
-    function show(posts){
-      const byURL=new Map(posts.map(post=>[post.url,post]));
-      for(const post of manual){
-        const original=byURL.get(post.url);
-        byURL.set(post.url,{
-          url:post.url,image:post.image||original?.image,sources:post.sources.length?post.sources:original?.sources,title:post.title||original?.title
-        });
+    feed.innerHTML=manual.slice(0,6).map(post=>{
+      const title=post.title||(/\/(?:reel|tv)\//.test(post.url)?'Reel no Instagram':'Publicação no Instagram');
+      const hasVideo=Boolean(post.sources?.length);
+      const cover=post.image||(!hasVideo&&Coimbra.instagramCover(post.url));
+      return `<article class="instagram-card">
+        <a class="instagram-card-link" href="${post.url}" target="_blank" rel="noopener noreferrer" aria-label="${esc('Abrir no Instagram: '+title)}">
+          ${cover?`<img src="${cover}" alt="" width="480" height="480" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="instagram-cover-placeholder" aria-hidden="true" hidden>Ver no Instagram</span>`:hasVideo?`<video muted playsinline preload="metadata" aria-hidden="true">
+            ${post.sources.map(src=>`<source src="${esc(src)}">`).join('')}
+          </video>`:
+          '<span class="instagram-cover-placeholder" aria-hidden="true">Ver no Instagram</span>'}
+          ${hasVideo||cover&&/\/(?:reel|tv)\//.test(post.url)?`<span class="instagram-card-play" aria-hidden="true">${icon('i-video-play')}</span>`:''}
+          <span class="instagram-card-caption"><span>${esc(title)}</span>${icon('i-arrow')}</span>
+        </a>
+      </article>`;
+    }).join('');
+
+    feed.querySelectorAll('video').forEach(video=>{
+      if(!video.hasAttribute('poster')){
+        const showFrame=()=>{
+          if(Number.isFinite(video.duration)&&video.duration>0&&!video.currentTime)video.currentTime=Math.min(.15,video.duration/2);
+        };
+        if(video.readyState>=1)showFrame();
+        else video.addEventListener('loadedmetadata',showFrame,{once:true});
       }
-      feed.innerHTML=Array.from(byURL.values()).slice(0,6).map(post=>{
-        const title=post.title||(/\/(?:reel|tv)\//.test(post.url)?'Reel no Instagram':'Publicação no Instagram');
-        const hasVideo=Boolean(post.sources?.length);
-        const cover=post.image||(!hasVideo&&Coimbra.instagramCover(post.url));
-        return `<article class="instagram-card">
-          <a class="instagram-card-link" href="${post.url}" target="_blank" rel="noopener noreferrer" aria-label="${esc('Abrir no Instagram: '+title)}">
-            ${cover?`<img src="${cover}" alt="" width="480" height="480" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="instagram-cover-placeholder" aria-hidden="true" hidden>Ver no Instagram</span>`:hasVideo?`<video muted playsinline preload="metadata" aria-hidden="true">
-              ${post.sources.map(src=>`<source src="${esc(src)}">`).join('')}
-            </video>`:
-            '<span class="instagram-cover-placeholder" aria-hidden="true">Ver no Instagram</span>'}
-            ${hasVideo||cover&&/\/(?:reel|tv)\//.test(post.url)?`<span class="instagram-card-play" aria-hidden="true">${icon('i-video-play')}</span>`:''}
-            <span class="instagram-card-caption"><span>${esc(title)}</span>${icon('i-arrow')}</span>
-          </a>
-        </article>`;
-      }).join('');
-
-      feed.querySelectorAll('video').forEach(video=>{
-        if(!video.hasAttribute('poster')){
-          const showFrame=()=>{
-            if(Number.isFinite(video.duration)&&video.duration>0&&!video.currentTime)video.currentTime=Math.min(.15,video.duration/2);
-          };
-          if(video.readyState>=1)showFrame();
-          else video.addEventListener('loadedmetadata',showFrame,{once:true});
-        }
-      });
-
-    }
-    function setStatus(message){status.textContent=message;status.hidden=!message}
-    show([]);
-    if(!Coimbra.instagramFeedEnabled)return;
-    if(!manual.length)setStatus('A carregar publicações…');
-    instagramRequest??=Coimbra.instagramFeed().catch(()=>{
-      instagramRequest=null;
-      return null;
     });
-    instagramRequest.then(posts=>{
-      show(posts||[]);
-      setStatus(!posts&&!manual.length?'As publicações do Instagram estão temporariamente indisponíveis.':'');
-    });
+
   }
 
   function renderGallery(){

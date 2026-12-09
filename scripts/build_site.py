@@ -193,7 +193,7 @@ def render(template, page, route, origin, production, config, contact, articles,
     if event:
         hash_path = "#campeonato/" + quote(event["id"], safe="~!*'()")
     page_html = page_html.replace('<html lang="pt-PT">', f'<html lang="pt-PT" data-page="{page}" data-route-hash="{escape(hash_path, quote=True)}" data-site-root="{prefix}">', 1)
-    page_html = page_html.replace(f'<script src="{prefix}config.js">', f'<script src="{prefix}publication.js"></script><script src="{prefix}config.js">', 1)
+    page_html = page_html.replace(f'<script src="{prefix}data.js', f'<script src="{prefix}publication.js"></script><script src="{prefix}data.js', 1)
     main_start, main_end = page_html.index("<main"), page_html.index("</main>")
     main = page_html[main_start:main_end]
     visible = HOME_SECTIONS if page == "inicio" else {"campeonato-detalhe" if event else page}
@@ -267,8 +267,7 @@ def build(config_file, output, production, snapshot_file):
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
     shutil.copytree(ROOT / "admin", output / "admin", dirs_exist_ok=True)
-    for filename in ("config.js", "data.js"):
-        shutil.copy2(ROOT / filename, output / filename)
+    shutil.copy2(ROOT / "data.js", output / "data.js")
     public_fields = ("phone", "whatsapp", "email", "hours", "instagram", "address", "maps_url")
     client = {"production": production, "contact": {key: contact[key] for key in public_fields if contact.get(key)},
               "newsPaths": news_paths, "eventPaths": event_paths}
