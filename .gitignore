@@ -3,3 +3,7 @@ debug.log
 .env.*
 !.env.example
 __pycache__/
+/dist/
+/dist-preview/
+/.vercel/
+/coimbra-alves-lovable.zip

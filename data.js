@@ -185,10 +185,22 @@ function announcePublication(revision){
   }catch{}
  }
 }
+function publishedData(){
+ const publication=globalThis.COIMBRA_PUBLICATION;
+ return withBundledGallery(normalize({
+  ...empty(),...publication?.snapshot,
+  contact:{...publication?.snapshot?.contact,...publication?.contact}
+ }),Array.isArray(publication?.snapshot?.gallery));
+}
+
 async function local(){
  const row=await getLocalContent(key);
- if(row)return {data:withBundledGallery(normalize(row.data),row.bundledGallery),revision:row.revision,mode:'local'};
- return {data:withBundledGallery(empty(),false),revision:0,mode:'local'};
+ if(row){
+  const data=withBundledGallery(normalize(row.data),row.bundledGallery);
+  data.contact={...globalThis.COIMBRA_PUBLICATION?.contact,...data.contact};
+  return {data,revision:row.revision,mode:'local'};
+ }
+ return {data:publishedData(),revision:0,mode:'local'};
 }
 
 async function read(){
@@ -196,7 +208,12 @@ async function read(){
  await loadLocalVideos(row.data);
  return row;
 }
-async function publicData(){try{return await read()}catch(e){console.error(e);return {data:empty(),revision:-1,mode:'local',error:true}}}
+async function publicData(){
+ if(globalThis.COIMBRA_PUBLICATION?.production&&!new URLSearchParams(location.search).has('previsualizar')){
+  return {data:publishedData(),mode:'published'};
+ }
+ try{return await read()}catch(e){console.error(e);return {data:publishedData(),revision:-1,mode:'local',error:true}}
+}
 async function save(data,revision){
  data=normalize(clone(data));
  const nextRevision=await contentTransaction('readwrite',(store,run)=>{
@@ -262,6 +279,26 @@ function videoSources(value){
  return resolved?[resolved]:[];
 }
 const imageTypes=new Set(['image/jpeg','image/png','image/webp']);
+function fileDataURL(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(reader.error);
+  reader.readAsDataURL(file);
+ });
+}
+
+async function exportPublication(){
+ const {data}=await local();
+ for(const item of [...data.gallery,...data.championships.flatMap(event=>event.photos)]){
+  if(!localVideoReference.test(item?.video))continue;
+  const file=await localVideoTransaction('readonly',store=>store.get(item.video));
+  if(!file)throw new Error('Um vídeo publicado está indisponível neste navegador. Substitua-o na prévia antes de exportar.');
+  item.video=await fileDataURL(file);
+ }
+ return data;
+}
+
 async function upload(file){
  const isVideo=Object.hasOwn(videoTypes,file.type);
  const maxMB=isVideo?20:5;
@@ -274,12 +311,7 @@ async function upload(file){
   localVideoURLs.set(reference,URL.createObjectURL(file));
   return reference;
  }
- return new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=()=>resolve(reader.result);
-  reader.onerror=()=>reject(reader.error);
-  reader.readAsDataURL(file);
- });
+ return fileDataURL(file);
 }
 async function readDraft(){
  const draft=await getLocalContent(draftKey);
@@ -329,4 +361,4 @@ async function watch(row,changed){
 function ranking(source,gender,medal=null){const overall=gender==='Geral';const rows=source.athletes.filter(a=>!a.rankHidden&&(overall?['Masculino','Feminino'].includes(a.gender):a.gender===gender)).map(a=>({...a,medalCounts:{Ouro:0,Prata:0,Bronze:0},totalMedals:0,points:0}));const byId=new Map(rows.map(a=>[a.id,a]));for(const c of source.championships)for(const r of c.results){const a=byId.get(r.athlete);if(a&&Object.hasOwn(a.medalCounts,r.medal)){a.medalCounts[r.medal]++;a.totalMedals++;a.points+=source.points[r.medal]||0}}const general=overall
   ? (a,b)=>b.totalMedals-a.totalMedals||b.points-a.points||b.medalCounts.Ouro-a.medalCounts.Ouro||a.name.localeCompare(b.name,'pt-BR')
   : (a,b)=>(source.rankingMode==='manual'?((Number(a.rankPriority)||999999)-(Number(b.rankPriority)||999999)):source.rankingMode==='points'?b.points-a.points:b.totalMedals-a.totalMedals)||b.medalCounts.Ouro-a.medalCounts.Ouro||b.points-a.points||a.name.localeCompare(b.name,'pt-BR');return rows.filter(a=>!medal||a.medalCounts[medal]>0).sort((a,b)=>medal?(b.medalCounts[medal]-a.medalCounts[medal]||b.totalMedals-a.totalMedals||b.points-a.points||a.name.localeCompare(b.name,'pt-BR')):general(a,b));}
-return {instagramPost,instagramCover,instagramProfile,whatsappLink,whatsappNumber,productSizes,empty,clone,image,video,videoSources,normalize,read,publicData,save,readDraft,saveDraft,clearDraft,upload,watch,ranking,belts,canonicalBelt};})();
+return {instagramPost,instagramCover,instagramProfile,whatsappLink,whatsappNumber,productSizes,empty,clone,image,video,videoSources,normalize,read,publicData,exportPublication,save,readDraft,saveDraft,clearDraft,upload,watch,ranking,belts,canonicalBelt};})();

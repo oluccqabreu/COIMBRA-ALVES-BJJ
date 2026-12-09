@@ -4,15 +4,17 @@ COIMBRA ALVES BJJ
 PAINEL LOCAL
 
 1. Na pasta do projeto, execute python -m http.server 8000.
-2. Abra http://localhost:8000/admin/ para editar e http://localhost:8000/
+2. Abra http://localhost:8000/faixapreta/ para editar e http://localhost:8000/
    para ver a prévia. Use o mesmo navegador, endereço e porta.
 3. Confirme cada edição para guardar o rascunho. Clique em Publicar na prévia
    para atualizar a prévia. As outras abas do mesmo endereço recebem a revisão.
 
-Os rascunhos e as publicações locais são guardados no navegador. O painel
-recupera os dados locais das versões anteriores. Limpar os dados do site remove
-essas cópias. Para atualizar o site público, gere e publique os ficheiros
-estáticos na hospedagem.
+Os rascunhos e a prévia são guardados no navegador, por endereço e porta.
+Use o botão Ver site no painel para abrir a prévia. Para atualizar o site
+público, clique primeiro em Publicar na prévia e depois em Exportar para
+hospedagem. O arquivo conteudo-publicado.json leva o conteúdo publicado na
+prévia, incluindo os vídeos enviados pelo painel. Gere e publique os
+ficheiros estáticos conforme os passos abaixo.
 
 SEO TÉCNICO, PUBLICAÇÃO E GOOGLE
 ================================
@@ -32,14 +34,26 @@ de produção só é gerado depois de indicar o domínio HTTPS oficial.
   (por exemplo, dias Schema.org em inglês e horas no formato HH:MM).
 - Mantenha os dados de seo.json e do Perfil da Empresa coerentes.
 - Para pré-visualizar, execute: python scripts/build_site.py --output dist-preview
-- Para produção, execute: python scripts/build_site.py --production --output dist
+- Para produção, execute:
+  python scripts/build_site.py --production --output dist --snapshot conteudo-publicado.json
   A saída deve ser uma pasta nova ou vazia. Publique somente essa pasta na
   raiz do domínio. Python 3.10 ou superior, sem dependências de terceiros.
-- Para incluir conteúdo no HTML publicado, use --snapshot caminho-do-arquivo.json
-  com os dados públicos. Use URLs HTTPS para as mídias e gere a pasta novamente
-  quando atualizar o conteúdo.
+- Use URLs públicas HTTPS para mídias vinculadas por endereço. A página
+  pública mostra o conteúdo do build para todos os visitantes. Repita a
+  exportação, o build e a publicação quando atualizar o conteúdo.
 
 2. Hospedagem
+
+- Vercel pelo GitHub: importe este repositório com o preset Other. O arquivo
+  vercel.json já define o build e a pasta pública dist. Mantenha as variáveis
+  de sistema da Vercel disponíveis no build para usar o domínio automático
+  quando site_url estiver vazio. Os deploys de prévia usam noindex.
+- O build inclui conteudo-publicado.json automaticamente quando esse arquivo
+  está na raiz. Para levar os cadastros do navegador à Vercel pelo GitHub,
+  exporte pelo painel e inclua o JSON com os arquivos enviados ao repositório.
+- Lovable: em Import project to Lovable, escolha Upload code e envie
+  coimbra-alves-lovable.zip. O Lovable reconstrói o projeto durante a importação.
+  Confira a página principal, /faixapreta/ e os dados na prévia do Lovable.
 
 - Configure o domínio principal, o certificado TLS e o redirecionamento
   permanente de HTTP para HTTPS e dos aliases para o domínio principal.
@@ -49,7 +63,7 @@ de produção só é gerado depois de indicar o domínio HTTPS oficial.
 - Confirme que /, /contactos/, /noticias/, /sitemap.xml e /robots.txt abrem
   por HTTPS. Cada página pública deve responder 200 no endereço canónico.
   Verifique os redirecionamentos 301 no serviço efetivamente usado.
-- /admin/ fica fora do sitemap. O painel guarda os dados no navegador.
+- /faixapreta/ fica fora do sitemap. O painel guarda os dados no navegador.
 - Ative Brotli ou gzip no alojamento. As imagens de partilha, o favicon e
   o ícone Apple usam a identidade visual existente. O vídeo e o efeito
   animado continuam disponíveis. Faça medições reais de LCP, INP e CLS

@@ -3,6 +3,7 @@ import argparse
 from datetime import date, datetime
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -233,14 +234,32 @@ def render(template, page, route, origin, production, config, contact, articles,
     return page_html
 
 
-def build(config_file, output, production, snapshot_file):
+def validate_snapshot_media(value):
+    if isinstance(value, dict):
+        for item in value.values():
+            validate_snapshot_media(item)
+    elif isinstance(value, list):
+        for item in value:
+            validate_snapshot_media(item)
+    elif isinstance(value, str):
+        if value.startswith(("local-video:", "blob:")):
+            raise ValueError("O snapshot contém mídia local. Exporte o conteúdo novamente pelo painel.")
+        if value.lower().startswith(("http://", "https://", "//")):
+            host = (urlsplit(value).hostname or "").rstrip(".")
+            if host == "localhost" or host.endswith(".localhost") or host.startswith("127.") or host == "::1":
+                raise ValueError("O snapshot contém um endereço localhost. Use um link público HTTPS.")
+
+
+def build(config_file, output, production, snapshot_file, *, vercel_domain=None):
     config = json.loads(config_file.read_text(encoding="utf-8-sig"))
-    origin = https_origin(config["site_url"]) if config.get("site_url") else ""
+    site_url = config.get("site_url") or (f"https://{vercel_domain}" if vercel_domain else "")
+    origin = https_origin(site_url) if site_url else ""
     if production and not origin:
         raise ValueError("Preencha site_url com o domínio oficial antes de gerar a versão de produção.")
     snapshot = json.loads(snapshot_file.read_text(encoding="utf-8-sig")) if snapshot_file else {}
     if not isinstance(snapshot, dict):
         raise ValueError("O snapshot deve ser um objeto com o conteúdo público já publicado.")
+    validate_snapshot_media(snapshot)
     for key in ("news", "products", "athletes", "teachers", "championships", "gallery"):
         if key in snapshot and not isinstance(snapshot[key], list):
             raise ValueError(f"O campo {key} do snapshot deve ser uma lista.")
@@ -266,7 +285,7 @@ def build(config_file, output, production, snapshot_file):
     template = (ROOT / "index.html").read_text(encoding="utf-8-sig")
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
-    shutil.copytree(ROOT / "admin", output / "admin", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "faixapreta", output / "faixapreta", dirs_exist_ok=True)
     shutil.copy2(ROOT / "data.js", output / "data.js")
     public_fields = ("phone", "whatsapp", "email", "hours", "instagram", "address", "maps_url")
     client = {"production": production, "contact": {key: contact[key] for key in public_fields if contact.get(key)},
@@ -274,6 +293,9 @@ def build(config_file, output, production, snapshot_file):
     if snapshot:
         client["snapshot"] = snapshot
     (output / "publication.js").write_text(f"window.COIMBRA_PUBLICATION={json_inline(client)};\n", encoding="utf-8")
+    panel = output / "faixapreta" / "index.html"
+    panel_html = panel.read_text(encoding="utf-8")
+    panel.write_text(panel_html.replace('<script src="../data.js', '<script src="../publication.js"></script><script src="../data.js', 1), encoding="utf-8")
     for page, (route, _, _) in PAGES.items():
         destination = output / route / "index.html"
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -313,13 +335,19 @@ def main():
     parser.add_argument("--config", type=Path, default=ROOT / "seo.json")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--production", action="store_true")
+    parser.add_argument("--vercel", action="store_true", help="Usa o ambiente de publicação da Vercel.")
     parser.add_argument("--snapshot", type=Path, help="JSON do conteúdo público já publicado")
     args = parser.parse_args()
+    snapshot = args.snapshot
+    if snapshot is None and (ROOT / "conteudo-publicado.json").is_file():
+        snapshot = ROOT / "conteudo-publicado.json"
+    production = args.production or (args.vercel and os.environ.get("VERCEL_ENV") == "production")
+    vercel_domain = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") if args.vercel else None
     output = args.output.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         parser.error("Use uma pasta de saída nova ou vazia para evitar ficheiros obsoletos.")
     try:
-        build(args.config, output, args.production, args.snapshot)
+        build(args.config, output, production, snapshot, vercel_domain=vercel_domain)
     except (ValueError, OSError) as error:
         parser.error(str(error))
 

@@ -9,6 +9,24 @@ function enhanceStaticButtons(){const map=[['siteLink','eye','Ver site'],['reloa
 function ask({title='Confirmar ação',message='Deseja continuar?',ok='Confirmar',cancel='Cancelar',tone='default',icon='✦',overline='Confirmação'}={}){const dlg=$('confirmDialog');$('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmOk').innerHTML=withIcon(tone==='danger'?'trash':'publish',ok);$('confirmCancel').textContent=cancel;$('confirmOverline').textContent=overline;$('confirmIcon').textContent=icon;$('confirmOk').classList.toggle('danger',tone==='danger');$('confirmOk').classList.toggle('primary',tone!=='danger');return new Promise(resolve=>{let done=false;const finish=v=>{if(done)return;done=true;dlg.close();resolve(v)};$('confirmOk').onclick=()=>finish(true);$('confirmCancel').onclick=()=>finish(false);dlg.oncancel=e=>{e.preventDefault();finish(false)};dlg.showModal();});}
 
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
+$('exportPublication').onclick=async event=>{
+ const button=event.currentTarget;
+ button.disabled=true;
+ try{
+  const snapshot=await C.exportPublication();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot)],{type:'application/json'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='conteudo-publicado.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status('Conteúdo da prévia publicado no navegador exportado para hospedagem.');
+ }catch(error){
+  status(error.message||'Não foi possível exportar o conteúdo.',true);
+ }finally{
+  button.disabled=false;
+ }
+};
 let draftWrite=Promise.resolve(),draftVersion=0,draftSaved=true;
 let staleDraft=null;
 function draftStatus(message,error=false){
@@ -293,7 +311,7 @@ $('eventUpload').onchange=async e=>{
     uploadedVideo=document.createElement('input');
     uploadedVideo.type='hidden';
     uploadedVideo.name='uploadedVideo';
-    $('editForm').append(uploadedVideo);
+    fields.video.closest('.media-control').append(uploadedVideo);
    }
    fields.video.value='';
    uploadedVideo.value=url;
