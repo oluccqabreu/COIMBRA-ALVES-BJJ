@@ -2368,7 +2368,7 @@ html.intro-seen #preloader{display:none}
 <div class="bg-beam beam-a"></div>
 <div class="bg-beam beam-b"></div>
 <div class="bg-noise"></div><div aria-hidden="true" class="ambient-motion"><div class="ambient-halo"></div><div class="ambient-ring ring-one"></div><div class="ambient-ring ring-two"></div><div class="ambient-ring ring-three"></div><div class="ambient-scan"></div></div>
-<div aria-hidden="true" class="ambient-loop"></div><canvas aria-hidden="true" id="kinetic-field"></canvas><div aria-hidden="true" class="nav-transition"></div><main>
+<div aria-hidden="true" class="ambient-loop"></div><canvas aria-hidden="true" id="kinetic-field"></canvas><main>
 <section class="hero-section" id="inicio"><div class="container home-hero"><div class="home-intro"><span class="editorial-label"><i></i> BRAZILIAN JIU-JITSU</span><div class="hero-wordmark"><img fetchpriority="high" decoding="async" alt="Coimbra Alves BJJ" class="brand-logo" height="299" src="assets/logo.png?v=transparente" width="680"/></div><p class="home-location">Coimbra, Portugal</p><h1><span class="kinetic-line"><span>Além do</span></span><span class="kinetic-line"><span><em>tatame.</em></span></span></h1><p class="home-lead">Treinamos jiu-jitsu brasileiro em Coimbra, Portugal. Na Coimbra Alves BJJ, valorizamos a técnica, o respeito e a consistência em cada treino.</p><div class="home-actions"><a class="btn btn-primary" href="#professores">Conheça nossos professores <svg class="icon"><use href="#i-arrow"></use></svg></a><a class="btn btn-secondary" href="#alunos">Explore a equipe</a></div><div class="global-search"><span class="search-control"><svg class="search-icon" aria-hidden="true"><use href="#i-search"></use></svg><input aria-label="Pesquisar na plataforma" id="globalSearch" placeholder="Pesquisar aluno, professor ou campeonato" type="search"/></span><div hidden="" id="globalResults"></div></div></div><div class="hero-art" id="heroArt"><div class="hero-art-shade"></div><span class="hero-art-index">01 / COIMBRA</span><div class="hero-art-caption"><small>O ESPÍRITO DA EQUIPE</small><strong>Todo dia, um passo à frente.</strong></div><div class="hero-cycle"><button aria-label="Imagem anterior" data-hero-prev="" type="button"><svg class="icon"><use href="#i-chevron-left"></use></svg></button><button aria-label="Próxima imagem" data-hero-next="" type="button"><svg class="icon"><use href="#i-chevron-right"></use></svg></button></div><div aria-hidden="true" class="hero-timeline"><i></i></div></div><div class="hero-scroll"><a aria-label="Rolar para a próxima seção" href="#inicio" id="scrollExplore" onclick="event.preventDefault();document.getElementById('homeStats').scrollIntoView({behavior:document.documentElement.classList.contains('motion-paused')?'instant':'smooth'});"><span aria-hidden="true" class="scroll-mouse"><i></i></span><span class="scroll-mouse-label">Explore a equipe</span></a><span>Disciplina / técnica / evolução</span></div></div><div hidden=""><span id="heroTopName"></span><span id="heroTopMeta"></span><div id="heroStats"></div></div></section>
 <section class="section section-compact" id="homeStats">
 <div class="container stats-grid" id="overviewStats"></div>
@@ -3094,15 +3094,9 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
   else if(!pages.includes(page))page='inicio';
   if(page==='galeria')renderInstagramGallery();
   if(page==='noticias')renderNews(hash.startsWith('#noticias/')?hash:'');
-  const visible=[];
   document.querySelectorAll('main > section').forEach(section=>{
     section.hidden=!(section.id===page||(page==='inicio'&&['homeStats','beltDashboard','homeStory','homeGallery','homeManifesto','podio'].includes(section.id)));
-    if(!section.hidden){section.classList.remove('route-in');visible.push(section)}
   });
-  if(visible.length){
-    void document.querySelector('main').offsetWidth;
-    visible.forEach(section=>section.classList.add('route-in'));
-  }
   const active=event?'campeonatos':page==='podio'?'ranking':page;
   menu.querySelectorAll('a').forEach(link=>{
     const current=(link.dataset.section||link.hash.slice(1))===active;
@@ -3416,7 +3410,6 @@ function paint(t){ctx.clearRect(0,0,w,h);px+=(tx-px)*.025;py+=(ty-py)*.025;let g
 function restart(){cancelAnimationFrame(raf);if(root.dataset.theme!=='light')return;if(!paused&&!document.hidden)raf=requestAnimationFrame(paint);else if(!reduced.matches)paint(0)}
 function updateMotion(){root.classList.toggle('motion-paused',paused);control.setAttribute('aria-pressed',String(paused));control.setAttribute('aria-label',paused?'Ativar animações ambientais':'Pausar animações ambientais');control.title=control.getAttribute('aria-label');const icon=paused?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l12 7-12 7z"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5h3v14H8zm5 0h3v14h-3z"/></svg>';control.innerHTML=icon+'<span>'+ (paused?'Ativar animações':'Pausar animações')+'</span>';restart()}
 size();updateMotion();new MutationObserver(restart).observe(root,{attributes:true,attributeFilter:['data-theme']});addEventListener('resize',()=>{size();restart()},{passive:true});addEventListener('pointermove',e=>{tx=e.clientX/w;ty=e.clientY/h},{passive:true});document.addEventListener('visibilitychange',restart);control.addEventListener('click',()=>{paused=!paused;updateMotion()});reduced.addEventListener('change',e=>{paused=e.matches;updateMotion()});
-const wipe=document.querySelector('.nav-transition');addEventListener('hashchange',()=>{if(paused)return;wipe.classList.remove('play');void wipe.offsetWidth;wipe.classList.add('play')});
 })();
 
 
