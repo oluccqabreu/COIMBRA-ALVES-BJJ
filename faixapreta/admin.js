@@ -57,6 +57,35 @@ function stats(source=data){let out=source.athletes.map(a=>({...a,medals:0,gold:
 const mediaSvg=body=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const mediaIcons={image:mediaSvg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 6"/>'),upload:mediaSvg('<path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>'),crop:mediaSvg('<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>'),trash:mediaSvg('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>')};
 const mediaAccept='image/jpeg,image/png,image/webp,video/mp4,video/webm';
+function instagramPhotoControl(action){
+ return `<div class="instagram-photo-control">
+  <label>Link da publica??o ou Reel do Instagram<input type="text" inputmode="url" data-instagram-photo placeholder="https://www.instagram.com/p/?/"></label>
+  <button type="button">${action}</button>
+ </div>`;
+}
+function bindInstagramPhoto(control, apply){
+ const input=control.querySelector('[data-instagram-photo]');
+ const add=()=>{
+  const post=C.instagramPost(input.value);
+  const cover=C.instagramCover(post);
+  if(!cover){
+   $('editError').textContent=post
+    ?'Abra a publica??o no Instagram e copie o link direto da barra de endere?os.'
+    :'Informe o link direto de uma publica??o ou Reel do Instagram.';
+   input.focus();
+   return;
+  }
+  input.value='';
+  $('editError').textContent='';
+  apply(cover);
+ };
+ control.querySelector('button').onclick=add;
+ input.onkeydown=event=>{
+  if(event.key!=='Enter')return;
+  event.preventDefault();
+  add();
+ };
+}
 function mediaPreview(item){
  const instagram=C.instagramPost(item?.instagram);
  if(instagram&&!item.image&&!item.video){
@@ -131,7 +160,7 @@ function field(f,value=''){const [key,label,type='text',opts]=f;if(type==='sizes
   <small>MP4 ou WebM \u00b7 at\u00e9 20 MB por arquivo</small>
   <label>Link de vídeo MP4 ou WebM (opcional)<input type="text" inputmode="url" name="${key}" value="${esc((editRecord.videoFromFile||value.startsWith('data:video/'))?'':value)}"></label>
   ${(editRecord.videoFromFile||value.startsWith('data:video/'))?`<input type="hidden" name="uploadedVideo" value="${esc(value)}"><button type="button" id="removeUploadedVideo">Remover v\u00eddeo enviado</button>`:''}
- </div>`;else if(type==='image')return `<div class="full media-control"><div class="media-heading"><span>${esc(label)}</span><small>${['athletes','teachers'].includes(page)?'RETRATO 3:4':'FORMATO LIVRE'}</small></div><input name="${key}" type="hidden" value="${esc(value)}"><div class="media-upload" data-drop="${key}"><div class="media-thumb ${value?'has-photo':''}"><img src="${C.image(value)}" alt="Prévia da foto"><span class="media-empty">${mediaIcons.image}<small>Sem foto</small></span></div><div class="media-main"><input id="upload-${key}" class="media-file" type="file" data-upload="${key}" accept="image/jpeg,image/png,image/webp"><label for="upload-${key}" class="media-pick">${mediaIcons.upload}<span><b>Selecionar imagem</b><small>ou arraste e solte aqui</small></span></label><div class="media-actions"><button type="button" data-crop-existing="${key}" ${value?'':'disabled'}>${mediaIcons.crop} Ajustar foto</button><button type="button" data-clear-image="${key}" ${value?'':'disabled'}>${mediaIcons.trash} Remover</button></div><small class="media-status" data-upload-status="${key}">${value?'Imagem disponível':'JPEG, PNG ou WebP · até 5 MB'}</small></div></div></div>`;else input=`<input type="${type}" name="${key}" value="${esc(value)}" ${type==='number'?'min="0" max="1000000" step="1"':''}>`;return `<label class="${type==='image'||type==='textarea'||type==='checkbox'?'full':''}">${esc(label)}${input}</label>`;}
+ </div>`;else if(type==='image')return `<div class="full media-control"><div class="media-heading"><span>${esc(label)}</span><small>${['athletes','teachers'].includes(page)?'RETRATO 3:4':'FORMATO LIVRE'}</small></div><input name="${key}" type="hidden" value="${esc(value)}"><div class="media-upload" data-drop="${key}"><div class="media-thumb ${value?'has-photo':''}"><img src="${C.image(value)}" alt="Prévia da foto"><span class="media-empty">${mediaIcons.image}<small>Sem foto</small></span></div><div class="media-main"><input id="upload-${key}" class="media-file" type="file" data-upload="${key}" accept="image/jpeg,image/png,image/webp"><label for="upload-${key}" class="media-pick">${mediaIcons.upload}<span><b>Selecionar imagem</b><small>ou arraste e solte aqui</small></span></label><div class="media-actions"><button type="button" data-crop-existing="${key}" ${value?'':'disabled'}>${mediaIcons.crop} Ajustar foto</button><button type="button" data-clear-image="${key}" ${value?'':'disabled'}>${mediaIcons.trash} Remover</button></div><small class="media-status" data-upload-status="${key}">${value?'Imagem disponível':'JPEG, PNG ou WebP · até 5 MB'}</small></div></div>${instagramPhotoControl('Usar foto do Instagram')}</div>`;else input=`<input type="${type}" name="${key}" value="${esc(value)}" ${type==='number'?'min="0" max="1000000" step="1"':''}>`;return `<label class="${type==='image'||type==='textarea'||type==='checkbox'?'full':''}">${esc(label)}${input}</label>`;}
 const glyphs={
  overview:mediaSvg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
  athletes:mediaSvg('<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/>'),
@@ -243,7 +272,7 @@ function moveInstagramLink(fields){
  $('editError').textContent='';
  return true;
 }
-function openEditor(id,type=page){editType=type;editId=id;editRecord=type==='master'?C.clone(data.master):id?C.clone(data[page].find(x=>x.id===id)):{id:uid(),results:[],photos:[]};previewBack=false;$('editorTitle').textContent=(id?'Editar · ':'Adicionar · ')+ (type==='master'?'Mestre da Academia':sections[page]);$('editor').classList.toggle('has-preview',['athletes','teachers','gallery','championships','news','products','master'].includes(type));$('fields').innerHTML=def[type].map(f=>field(f,editRecord[f[0]]??(f[2]==='number'?0:''))).join('');$('extra').innerHTML='';$('editError').textContent='';if(page==='gallery')$('extra').innerHTML='<p class="muted">Cole o link direto do Instagram para carregar a capa. Você também pode enviar uma imagem de capa personalizada.</p>';if(page==='products'||page==='news')setupAdditionalPhotos();if(page==='athletes'){studentResults=data.championships.flatMap(c=>c.results.filter(r=>r.athlete===editRecord.id).map(r=>({event:c.id,medal:r.medal})));$('extra').innerHTML='<div class="section"><h3>Histórico de medalhas</h3><div id="studentResults"></div><button type="button" id="addStudentResult">＋ Registrar medalha</button></div>';$('addStudentResult').onclick=()=>{if(!data.championships.length){$('editError').textContent='Cadastre um campeonato primeiro.';return;}studentResults.push({event:data.championships[0].id,medal:'Ouro'});renderStudentResults();updatePreview()};renderStudentResults();}if(page==='championships'){$('extra').innerHTML='<div class="section"><h3>Medalhas da equipe</h3><div id="results"></div><button type="button" id="addResult">+ Medalha</button></div><div class="section"><h3>Galeria do Campeonato</h3><div id="eventPhotos"></div><label>Selecionar foto ou v\u00eddeo do computador<input type="file" id="eventUpload" accept="'+mediaAccept+'"></label><label>Link de vídeo MP4 ou WebM (opcional)<input type="url" id="eventVideoUrl"></label><button type="button" id="addEventVideo">Adicionar v\u00eddeo por link</button></div>';$('addResult').onclick=()=>{if(!data.athletes.length){$('editError').textContent='Cadastre um aluno primeiro.';return;}editRecord.results.push({athlete:data.athletes[0].id,medal:'Ouro'});renderResults()};$('addEventVideo').onclick=()=>addEventVideo($('eventVideoUrl').value);
+function openEditor(id,type=page){editType=type;editId=id;editRecord=type==='master'?C.clone(data.master):id?C.clone(data[page].find(x=>x.id===id)):{id:uid(),results:[],photos:[]};previewBack=false;$('editorTitle').textContent=(id?'Editar · ':'Adicionar · ')+ (type==='master'?'Mestre da Academia':sections[page]);$('editor').classList.toggle('has-preview',['athletes','teachers','gallery','championships','news','products','master'].includes(type));$('fields').innerHTML=def[type].map(f=>field(f,editRecord[f[0]]??(f[2]==='number'?0:''))).join('');$('extra').innerHTML='';$('editError').textContent='';if(page==='gallery')$('extra').innerHTML='<p class="muted">Cole o link direto do Instagram para carregar a capa. Você também pode enviar uma imagem de capa personalizada.</p>';if(page==='products'||page==='news')setupAdditionalPhotos();if(page==='athletes'){studentResults=data.championships.flatMap(c=>c.results.filter(r=>r.athlete===editRecord.id).map(r=>({event:c.id,medal:r.medal})));$('extra').innerHTML='<div class="section"><h3>Histórico de medalhas</h3><div id="studentResults"></div><button type="button" id="addStudentResult">＋ Registrar medalha</button></div>';$('addStudentResult').onclick=()=>{if(!data.championships.length){$('editError').textContent='Cadastre um campeonato primeiro.';return;}studentResults.push({event:data.championships[0].id,medal:'Ouro'});renderStudentResults();updatePreview()};renderStudentResults();}if(page==='championships'){$('extra').innerHTML='<div class="section"><h3>Medalhas da equipe</h3><div id="results"></div><button type="button" id="addResult">+ Medalha</button></div><div class="section"><h3>Galeria do Campeonato</h3><div id="eventPhotos"></div><label>Selecionar foto ou v\u00eddeo do computador<input type="file" id="eventUpload" accept="'+mediaAccept+'"></label><label>Link de vídeo MP4 ou WebM (opcional)<input type="url" id="eventVideoUrl"></label><button type="button" id="addEventVideo">Adicionar v\u00eddeo por link</button>'+instagramPhotoControl('Adicionar foto do Instagram')+'</div>';$('addResult').onclick=()=>{if(!data.athletes.length){$('editError').textContent='Cadastre um aluno primeiro.';return;}editRecord.results.push({athlete:data.athletes[0].id,medal:'Ouro'});renderResults()};$('addEventVideo').onclick=()=>addEventVideo($('eventVideoUrl').value);
 $('eventUpload').onchange=async e=>{
  const [file]=e.target.files;
  if(!file)return;
@@ -257,7 +286,19 @@ $('eventUpload').onchange=async e=>{
  }else{
   await openCrop(file,'event',url=>{record.photos.push({image:url,title:''});renderPhotos()});
  }
-};renderResults();renderPhotos();}$('fields').querySelectorAll('[data-upload]').forEach(el=>el.onchange=async()=>{const file=el.files[0];if(!file)return;el.value='';await openCrop(file,editType,url=>setPhoto(el.dataset.upload,url))});$('fields').querySelectorAll('[data-drop]').forEach(zone=>{zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag-active')};zone.ondragleave=e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag-active')};zone.ondrop=async e=>{e.preventDefault();zone.classList.remove('drag-active');const file=e.dataTransfer.files[0];if(file)await openCrop(file,editType,url=>setPhoto(zone.dataset.drop,url))}});$('fields').querySelectorAll('[data-crop-existing]').forEach(el=>el.onclick=()=>{const value=$('editForm').elements[el.dataset.cropExisting].value;if(!value){$('editError').textContent='Selecione uma imagem primeiro.';return;}openCrop(value,editType,url=>setPhoto(el.dataset.cropExisting,url))});$('fields').querySelectorAll('[data-clear-image]').forEach(el=>el.onclick=()=>setPhoto(el.dataset.clearImage,''));if(page==='gallery'){
+};
+ bindInstagramPhoto($('eventUpload').closest('.section').querySelector(':scope > .instagram-photo-control'),url=>{
+  editRecord.photos.push({image:url,title:''});
+  renderPhotos();
+ });
+ renderResults();
+ renderPhotos();
+}
+ $('fields').querySelectorAll('.media-control').forEach(control=>{
+  const key=control.querySelector('[data-upload]').dataset.upload;
+  bindInstagramPhoto(control.querySelector('.instagram-photo-control'),url=>setPhoto(key,url));
+ });
+ $('fields').querySelectorAll('[data-upload]').forEach(el=>el.onchange=async()=>{const file=el.files[0];if(!file)return;el.value='';await openCrop(file,editType,url=>setPhoto(el.dataset.upload,url))});$('fields').querySelectorAll('[data-drop]').forEach(zone=>{zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag-active')};zone.ondragleave=e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag-active')};zone.ondrop=async e=>{e.preventDefault();zone.classList.remove('drag-active');const file=e.dataTransfer.files[0];if(file)await openCrop(file,editType,url=>setPhoto(zone.dataset.drop,url))}});$('fields').querySelectorAll('[data-crop-existing]').forEach(el=>el.onclick=()=>{const value=$('editForm').elements[el.dataset.cropExisting].value;if(!value){$('editError').textContent='Selecione uma imagem primeiro.';return;}openCrop(value,editType,url=>setPhoto(el.dataset.cropExisting,url))});$('fields').querySelectorAll('[data-clear-image]').forEach(el=>el.onclick=()=>setPhoto(el.dataset.clearImage,''));if(page==='gallery'){
  const fields=$('editForm').elements;
  moveInstagramLink(fields);
  fields.video.onchange=()=>{moveInstagramLink(fields);updatePreview()};
@@ -406,7 +447,15 @@ function renderPhotos(){
    ${C.video(item.video)?'':`<button type="button" data-edit-photo="${index}">${withIcon('edit','Ajustar foto')}</button>`}
    <label class="replace-media">Substituir arquivo<input data-replace-media="${index}" type="file" accept="${mediaAccept}"></label>
    <button class="danger" type="button" data-remove-photo="${index}">${withIcon('trash','Remover')}</button>
-  </div></div>`).join('');
+  </div>${instagramPhotoControl('Substituir por foto do Instagram')}</div>`).join('');
+ host.querySelectorAll('.photo-row').forEach((row,index)=>{
+  bindInstagramPhoto(row.querySelector('.instagram-photo-control'),url=>{
+   const item=editRecord.photos[index];
+   delete item.video;
+   item.image=url;
+   renderPhotos();
+  });
+ });
  host.querySelectorAll('[data-photo-title]').forEach(input=>input.oninput=()=>{
   editRecord.photos[Number(input.dataset.photoTitle)].title=input.value;
  });
@@ -442,9 +491,14 @@ function setupAdditionalPhotos(){
   <div class="media-heading"><span>Fotos adicionais</span></div>
   <p class="muted">A foto principal é usada como capa. As fotos adicionais aparecem junto ao conteúdo.</p>
   <label>Adicionar foto<input id="additionalPhotoUpload" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  ${instagramPhotoControl('Adicionar foto do Instagram')}
   <div id="additionalPhotos"></div>
  </div>`;
  const host=$('additionalPhotos');
+ bindInstagramPhoto($('extra').querySelector('.instagram-photo-control'),url=>{
+  record.photos.push({image:url});
+  render();
+ });
  function render(){
   host.innerHTML=record.photos.map((item,index)=>`<div class="photo-row">
    <div><img src="${C.image(item.image)}" alt="Foto adicional ${index+1}"></div>
@@ -470,7 +524,15 @@ function setupAdditionalPhotos(){
  };
  render();
 }
-$('editForm').onsubmit=e=>{e.preventDefault();if(editType==='gallery'&&!moveInstagramLink(e.target.elements))return;const form=new FormData(e.target),record={...editRecord};if(editType!=='championships'){delete record.results;if(editType!=='products'&&editType!=='news')delete record.photos;}for(const [k,,type] of def[editType])record[k]=type==='checkbox'?form.has(k):type==='number'?Number(form.get(k))||0:String(form.get(k)||'').trim();if(editType==='gallery'&&record.instagram){const url=C.instagramPost(record.instagram);if(!url){$('editError').textContent='Cole o link de uma publicação ou Reel do Instagram. O link do perfil pertence à secção Fale conosco.';return;}record.instagram=url;}
+$('editForm').onsubmit=e=>{
+ e.preventDefault();
+ const pendingLink=[...e.target.querySelectorAll('[data-instagram-photo]')].find(input=>input.value.trim());
+ if(pendingLink){
+  $('editError').textContent='Confirme a foto do Instagram pelo bot?o junto ao link ou limpe o campo.';
+  pendingLink.focus();
+  return;
+ }
+ if(editType==='gallery'&&!moveInstagramLink(e.target.elements))return;const form=new FormData(e.target),record={...editRecord};if(editType!=='championships'){delete record.results;if(editType!=='products'&&editType!=='news')delete record.photos;}for(const [k,,type] of def[editType])record[k]=type==='checkbox'?form.has(k):type==='number'?Number(form.get(k))||0:String(form.get(k)||'').trim();if(editType==='gallery'&&record.instagram){const url=C.instagramPost(record.instagram);if(!url){$('editError').textContent='Cole o link de uma publicação ou Reel do Instagram. O link do perfil pertence à secção Fale conosco.';return;}record.instagram=url;}
 if(editType==='gallery'){const uploaded=String(form.get('uploadedVideo')||'');record.videoFromFile=Boolean(uploaded&&!record.video);record.video=record.video||uploaded;}if(editType==='gallery'&&record.video&&!C.video(record.video)){$('editError').textContent='Informe um link HTTPS direto para MP4 ou WebM.';return;}if(editType==='news'&&(!record.title||!record.date||!record.body)){$('editError').textContent='Preencha o título, a data e o texto da notícia.';return;}
 if(editType==='products'){
  const price=String(record.price).replace(',','.');

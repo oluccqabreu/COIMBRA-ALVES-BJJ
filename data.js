@@ -82,6 +82,14 @@ function instagramCover(value){
  const direct=post.match(/^https:\/\/www\.instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)\/$/);
  return direct?'https://www.instagram.com/p/'+direct[1]+'/media/?size=l':'';
 }
+if(typeof document!=='undefined')document.addEventListener('error',event=>{
+ const img=event.target;
+ if(img.tagName!=='IMG'||img.hasAttribute('onerror'))return;
+ if(!/^https:\/\/www\.instagram\.com\/p\/[A-Za-z0-9_-]+\/media\/\?size=l$/.test(img.src))return;
+ const status=img.closest('.media-upload')?.querySelector('[data-upload-status]');
+ if(status)status.textContent='Capa indisponível no Instagram. Use outro link ou envie uma imagem.';
+ img.src=placeholder;
+},true);
 function instagramProfile(value){
  if(typeof value!=='string')return '';
  const input=value.trim();
