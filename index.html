@@ -7,6 +7,13 @@
 <meta content="#08090b" name="theme-color"/>
 <meta name="description" content="Conheça a Coimbra Alves BJJ, equipa de jiu-jitsu brasileiro em Coimbra, Portugal. Explore os treinos, os professores e saiba como entrar em contacto."/>
 <meta property="og:site_name" content="Coimbra Alves BJJ"/>
+<script>
+try{
+  const introKey='coimbra-intro-seen';
+  if(sessionStorage.getItem(introKey))document.documentElement.classList.add('intro-seen');
+  else sessionStorage.setItem(introKey,'1');
+}catch{}
+</script>
 <title>Jiu-jitsu em Coimbra, Portugal | Coimbra Alves BJJ</title>
 <link rel="icon" type="image/png" href="assets/favicon.png"/><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <style>:root{
@@ -2315,6 +2322,7 @@ html[data-theme=light] .ranking-tabs button[aria-pressed=true]{
 }
 html[data-theme=light] .preloader{background:var(--bg);color:var(--text)}
 html[data-theme=light] .preloader-copy p{color:var(--muted)}
+html.intro-seen #preloader{display:none}
 </style><noscript><style>.preloader,.ambient-loop,#motionToggle{display:none!important}</style></noscript></head>
 <body><header class="new-header studio-header"><div class="container header-inner"><a aria-label="Coimbra Alves BJJ — início" class="new-brand" href="#inicio"><img alt="" class="header-emblem" height="512" src="assets/icone.png" width="512"/><span class="brand-text"><span class="brand-title">Coimbra</span><span class="brand-subtitle">Alves BJJ</span></span></a><button aria-controls="navMenu" aria-expanded="false" aria-label="Expandir navegação" id="headerToggle"><svg class="icon"><use href="#i-menu"></use></svg></button><nav aria-label="Navegação principal" id="navMenu"><a href="#inicio">Início</a><a href="#campeonatos">Campeonatos</a><a href="#ranking">Ranking</a><a href="#alunos">Alunos</a><a class="nav-extra" href="#professores"><span class="nav-label">Professores</span></a><a class="nav-extra" href="#galeria"><span class="nav-label">Galeria</span></a><a href="#noticias">Notícias</a><a href="#loja">Loja</a></nav><div class="header-actions"><button aria-label="Ativar tema claro" aria-pressed="false" class="header-theme-toggle" id="themeToggle" title="Ativar tema claro" type="button"><svg aria-hidden="true" class="theme-icon theme-sun" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"></path></svg><svg aria-hidden="true" class="theme-icon theme-moon" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M20.9 13.2A9 9 0 0 1 10.8 3.1 9 9 0 1 0 20.9 13.2Z"></path></svg></button><a class="header-cta" href="#contato">Fale conosco <span aria-hidden="true">↗</span></a></div></div></header>
 <div aria-hidden="true" class="preloader" id="preloader">
@@ -3150,6 +3158,7 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
 
 
   function initPreloader(){
+    if(document.documentElement.classList.contains('intro-seen'))return;
     const preloader = document.getElementById('preloader');
     setTimeout(()=>preloader.classList.add('is-hidden'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);
   }
