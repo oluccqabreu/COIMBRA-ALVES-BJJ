@@ -3108,7 +3108,18 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
   window.scrollTo({top:0,behavior:'instant'});
   requestAnimationFrame(()=>window.dispatchEvent(new Event('scroll')));
  }
- window.addEventListener('hashchange',route);document.querySelectorAll('#navMenu a').forEach(a=>a.addEventListener('click',()=>{open(false);if(a.hash===location.hash)route()}));route();
+ window.addEventListener('hashchange',route);
+ document.querySelectorAll('.studio-header a').forEach(link=>link.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const section=link.dataset.section||link.hash.slice(1);
+  if(!pages.includes(section)&&section!=='ranking')return;
+  event.preventDefault();
+  open(false);
+  const hash='#'+section;
+  if(location.hash===hash)route();
+  else location.hash=hash;
+ }));
+ route();
  }
   let revealObserver;
   function observeReveals(){
