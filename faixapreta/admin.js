@@ -295,9 +295,9 @@ $('eventUpload').onchange=async e=>{
  renderResults();
  renderPhotos();
 }
- $('fields').querySelectorAll('.media-control').forEach(control=>{
-  const key=control.querySelector('[data-upload]').dataset.upload;
-  bindInstagramPhoto(control.querySelector('.instagram-photo-control'),url=>setPhoto(key,url));
+ $('fields').querySelectorAll('.media-control .instagram-photo-control').forEach(control=>{
+  const key=control.closest('.media-control').querySelector('[data-upload]').dataset.upload;
+  bindInstagramPhoto(control,url=>setPhoto(key,url));
  });
  $('fields').querySelectorAll('[data-upload]').forEach(el=>el.onchange=async()=>{const file=el.files[0];if(!file)return;el.value='';await openCrop(file,editType,url=>setPhoto(el.dataset.upload,url))});$('fields').querySelectorAll('[data-drop]').forEach(zone=>{zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag-active')};zone.ondragleave=e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag-active')};zone.ondrop=async e=>{e.preventDefault();zone.classList.remove('drag-active');const file=e.dataTransfer.files[0];if(file)await openCrop(file,editType,url=>setPhoto(zone.dataset.drop,url))}});$('fields').querySelectorAll('[data-crop-existing]').forEach(el=>el.onclick=()=>{const value=$('editForm').elements[el.dataset.cropExisting].value;if(!value){$('editError').textContent='Selecione uma imagem primeiro.';return;}openCrop(value,editType,url=>setPhoto(el.dataset.cropExisting,url))});$('fields').querySelectorAll('[data-clear-image]').forEach(el=>el.onclick=()=>setPhoto(el.dataset.clearImage,''));if(page==='gallery'){
  const fields=$('editForm').elements;
