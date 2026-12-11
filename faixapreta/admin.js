@@ -1,4 +1,5 @@
 (async()=>{
+const cloudMode=Boolean(globalThis.COIMBRA_PUBLICATION?.supabase);
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), uid=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now()+'-'+Math.random().toString(36).slice(2), C=Coimbra;
 const sections={overview:'Visão geral',athletes:'Alunos',teachers:'Professores',championships:'Campeonatos e medalhas',ranking:'Ranking',gallery:'Galeria',news:'Notícias',products:'Loja',contact:'Fale conosco'};
 const def={master:[['name','Nome do mestre'],['belt','Faixa e grau'],['speciality','Especialidade'],['bio','Biografia','textarea'],['photo','Foto do mestre','image']],news:[['title','Título'],['date','Data de publicação','date'],['body','Texto da notícia','textarea'],['photo','Imagem','image']],products:[['name','Nome do produto'],['price','Preço unitário (ex.: 29,90)'],['currency','Moeda','select',['EUR','BRL']],['description','Descrição','textarea'],['variants','Tamanhos disponíveis','sizes'],['terms','Condições de pagamento, entrega ou retirada','textarea'],['photo','Foto principal do produto','image'],['hidden','Ocultar produto da loja','checkbox']],athletes:[['name','Nome'],['gender','Categoria do ranking','select',['Não definido','Masculino','Feminino']],['belt','Faixa','select',C.belts.map(([name])=>name)],['category','Categoria'],['rankPriority','Posição manual (0 = automática)','number'],['rankHidden','Excluir do ranking (mantém perfil e medalhas)','checkbox'],['photo','Foto','image']],teachers:[['name','Nome'],['belt','Faixa e grau'],['speciality','Especialidade'],['mode','Modalidade','select',['Gi','No-Gi','Gi & No-Gi']],['schedule','Horários'],['classes','Turmas'],['photo','Foto','image']],championships:[['name','Nome do campeonato'],['date','Data','date'],['city','Cidade'],['country','País'],['organizer','Organizador'],['mode','Modalidade','select',['Gi','No-Gi','Gi & No-Gi']],['fights','Lutas','number'],['entrants','Inscritos','number']],gallery:[['title','Título (opcional)'],['caption','Legenda (opcional)','textarea'],['image','Imagem de capa','image'],['video','V\u00eddeo','video'],['instagram','Link direto da publicação ou Reel do Instagram (opcional)']],contact:[['title','T\u00edtulo do Fale conosco'],['intro','Texto de apresenta\u00e7\u00e3o','textarea'],['phone','Telefone (DDI + n\u00famero)','tel'],['hours','Horários de atendimento','textarea'],['instagram','Instagram (nome de utilizador ou link do perfil)'],['email','E-mail','email'],['address','Endereço','textarea'],['whatsapp','WhatsApp (número internacional ou link)','tel']]};
@@ -545,7 +546,7 @@ else if(editId){data[editType]=data[editType].map(x=>x.id===editId?record:x)}els
 $('nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b){page=b.dataset.page;setMenuOpen(false);render();$('title').focus()}};$('content').onclick=async e=>{if(e.target.closest('[data-master]')){openEditor(null,'master');return;}const go=e.target.closest('[data-go]'),create=e.target.closest('[data-create]'),add=e.target.closest('[data-add]'),edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(go||create){page=(go||create).dataset[go?'go':'create'];render();if(create&&page!=='contact')openEditor();return;}if(add)openEditor();if(edit)openEditor(edit.dataset.edit);if(del){const id=del.dataset.delete;const row=data[page].find(a=>a.id===id);const count=page==='athletes'?data.championships.reduce((n,c)=>n+c.results.filter(r=>r.athlete===id).length,0):page==='championships'?row.results.length:0;const impact=page==='athletes'?` O aluno sairá do ranking e ${count} resultado(s) vinculado(s) serão removidos dos campeonatos.`:page==='championships'?` ${count} medalha(s) serão removidas e o ranking será recalculado.`:'';const ok=await ask({title:'Excluir registro',message:`${row.name||row.title||'A mídia sem título'} será removido do rascunho.${impact} A alteração aparecerá na prévia após publicar.`,ok:'Excluir',cancel:'Cancelar',tone:'danger',icon:'✕',overline:'Ação crítica'});if(ok){undoSnapshot=C.clone(data);if(page==='athletes')data.championships.forEach(c=>c.results=c.results.filter(r=>r.athlete!==id));data[page]=data[page].filter(a=>a.id!==id);change();render();$('undo').hidden=false;status('Registro excluído do rascunho · ranking recalculado.');}}};
 $('undo').onclick=async()=>{if(!undoSnapshot)return;const ok=await ask({title:'Restaurar rascunho',message:'O estado anterior à última exclusão será restaurado. Alterações feitas depois dela serão descartadas.',ok:'Restaurar',cancel:'Manter atual',icon:'↺',overline:'Recuperação'});if(!ok)return;data=undoSnapshot;undoSnapshot=null;$('undo').hidden=true;change();render();};
 async function load(){
- const row=await C.read();
+ const row=await C.readAdmin();
  data=C.clone(row.data);
  revision=row.revision;
  dirty=false;
@@ -614,7 +615,7 @@ $('publish').onclick=async()=>{
  const base=revision;
  try{
   await draftWrite;
-  revision=await C.save(data,base);
+  revision=await C.publishAdmin(data,base);
   dirty=false;
   draftSaved=true;
   undoSnapshot=null;
@@ -638,11 +639,37 @@ $('publish').onclick=async()=>{
  }
 };
 addEventListener('beforeunload',e=>{if(dirty&&!draftSaved){e.preventDefault();e.returnValue=''}});
-try{
+async function openPanel(){
  await load();
  $('app').hidden=false;
-}catch(error){
- $('loadNotice').hidden=false;
- $('loadMessage').textContent=error.message||'Não foi possível carregar os dados locais.';
+}
+if(cloudMode){
+ const form=$('adminLogin');
+ const button=form.querySelector('button');
+ form.closest('section').hidden=false;
+ $('mode').textContent='Supabase';
+ $('siteLink').href='../';
+ $('adminSignOut').hidden=false;
+ $('adminSignOut').onclick=()=>location.reload();
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  button.disabled=true;
+  $('adminLoginStatus').textContent='A entrar?';
+  try{
+   await C.signInAdmin(form.elements.email.value.trim(),form.elements.password.value);
+   await openPanel();
+   form.closest('section').hidden=true;
+  }catch(error){
+   $('adminLoginStatus').textContent=error.message||'N?o foi poss?vel abrir o painel.';
+  }finally{
+   form.elements.password.value='';
+   button.disabled=false;
+  }
+ };
+}else{
+ try{await openPanel()}catch(error){
+  $('loadNotice').hidden=false;
+  $('loadMessage').textContent=error.message||'N?o foi poss?vel carregar os dados locais.';
+ }
 }
 })();

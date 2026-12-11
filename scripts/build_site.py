@@ -252,6 +252,13 @@ def validate_snapshot_media(value):
 
 def build(config_file, output, production, snapshot_file, *, vercel_domain=None):
     config = json.loads(config_file.read_text(encoding="utf-8-sig"))
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if supabase_url or supabase_key:
+        if not re.fullmatch(r"https://[a-z0-9]+\.supabase\.co", supabase_url):
+            raise ValueError("SUPABASE_URL deve ser a URL HTTPS do projeto Supabase.")
+        if not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", supabase_key):
+            raise ValueError("SUPABASE_PUBLISHABLE_KEY deve conter uma chave publishable do Supabase.")
     site_url = config.get("site_url") or (f"https://{vercel_domain}" if vercel_domain else "")
     origin = https_origin(site_url) if site_url else ""
     if production and not origin:
@@ -290,6 +297,8 @@ def build(config_file, output, production, snapshot_file, *, vercel_domain=None)
     public_fields = ("phone", "whatsapp", "email", "hours", "instagram", "address", "maps_url")
     client = {"production": production, "contact": {key: contact[key] for key in public_fields if contact.get(key)},
               "newsPaths": news_paths, "eventPaths": event_paths}
+    if supabase_url:
+        client["supabase"] = {"url": supabase_url, "publishableKey": supabase_key}
     if snapshot:
         client["snapshot"] = snapshot
     (output / "publication.js").write_text(f"window.COIMBRA_PUBLICATION={json_inline(client)};\n", encoding="utf-8")

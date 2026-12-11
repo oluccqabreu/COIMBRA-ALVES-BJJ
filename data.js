@@ -129,7 +129,7 @@ function withBundledGallery(data,initialized){
  }
  return data;
 }
-const draftKey=key+'-draft';
+let draftKey=key+'-draft';
  const revisionSignal=key+'-revision';
  forgetLegacyContent(revisionSignal);
 const contentChannel='coimbra-site-content';
@@ -193,12 +193,12 @@ function announcePublication(revision){
   }catch{}
  }
 }
-function publishedData(){
+function publishedData(snapshot=globalThis.COIMBRA_PUBLICATION?.snapshot){
  const publication=globalThis.COIMBRA_PUBLICATION;
  return withBundledGallery(normalize({
-  ...empty(),...publication?.snapshot,
-  contact:{...publication?.snapshot?.contact,...publication?.contact}
- }),Array.isArray(publication?.snapshot?.gallery));
+  ...empty(),...snapshot,
+  contact:{...snapshot?.contact,...publication?.contact}
+ }),Array.isArray(snapshot?.gallery));
 }
 
 async function local(){
@@ -216,8 +216,71 @@ async function read(){
  await loadLocalVideos(row.data);
  return row;
 }
+const supabase=globalThis.COIMBRA_PUBLICATION?.supabase;
+let adminToken='';
+const publicationPath='/rest/v1/site_publication?id=eq.true&select=revision,content';
+
+async function supabaseRequest(path,{token='',...options}={}){
+ const headers={apikey:supabase.publishableKey,...options.headers};
+ if(token)headers.Authorization='Bearer '+token;
+ return fetch(supabase.url+path,{...options,headers,signal:AbortSignal.timeout(options.method==='PATCH'?30000:5000)});
+}
+
+async function readCloudPublication(){
+ const response=await supabaseRequest(publicationPath);
+ if(!response.ok)throw Error('Não foi possível consultar o conteúdo no Supabase (HTTP '+response.status+').');
+ const [row]=await response.json();
+ if(!row||!Number.isSafeInteger(row.revision)||!row.content||typeof row.content!=='object'||Array.isArray(row.content)){
+  throw Error('A publicação inicial não foi encontrada no Supabase.');
+ }
+ return row;
+}
+
+async function signInAdmin(email,password){
+ const response=await supabaseRequest('/auth/v1/token?grant_type=password',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})
+ });
+ if(!response.ok)throw Error(response.status===429?'Muitas tentativas. Aguarde antes de tentar novamente.':'Não foi possível entrar. Confira o e-mail e a senha.');
+ const {access_token:token}=await response.json();
+ const membership=await supabaseRequest('/rest/v1/site_admins?select=user_id&limit=1',{token});
+ if(!membership.ok)throw Error('Não foi possível verificar a permissão no Supabase.');
+ const [admin]=await membership.json();
+ if(!admin?.user_id)throw Error('Esta conta não tem permissão para administrar o site.');
+ draftKey=key+'-draft-'+supabase.url+'-'+admin.user_id;
+ adminToken=token;
+}
+
+async function readAdmin(){
+ if(!supabase)return read();
+ const row=await readCloudPublication();
+ const data=row.revision>0?publishedData(row.content):(await read()).data;
+ return {data,revision:row.revision,mode:'supabase'};
+}
+
+async function publishAdmin(data,revision){
+ if(!supabase)return save(data,revision);
+ const content=await resolvePublicationVideos(normalize(clone(data)));
+ const response=await supabaseRequest(publicationPath+'&revision=eq.'+revision,{
+  token:adminToken,
+  method:'PATCH',
+  headers:{'Content-Type':'application/json',Prefer:'return=representation'},
+  body:JSON.stringify({content,revision:revision+1})
+ });
+ if(response.status===401||response.status===403)throw Error('A sessão expirou ou perdeu acesso. Abra o painel novamente para entrar.');
+ if(!response.ok)throw Error('Falha ao publicar no Supabase (HTTP '+response.status+').');
+ const [row]=await response.json();
+ if(!row)throw Error('A publicação mudou ou a conta perdeu o acesso. Recarregue o painel.');
+ return row.revision;
+}
+
 async function publicData(){
  if(globalThis.COIMBRA_PUBLICATION?.production&&!new URLSearchParams(location.search).has('previsualizar')){
+  if(supabase){
+   try{
+    const row=await readCloudPublication();
+    if(row.revision>0)return {data:publishedData(row.content),mode:'published'};
+   }catch(error){console.warn('Não foi possível obter o conteúdo do Supabase.',error);}
+  }
   return {data:publishedData(),mode:'published'};
  }
  try{return await read()}catch(e){console.error(e);return {data:publishedData(),revision:-1,mode:'local',error:true}}
@@ -296,8 +359,7 @@ function fileDataURL(file){
  });
 }
 
-async function exportPublication(){
- const {data}=await local();
+async function resolvePublicationVideos(data){
  for(const item of [...data.gallery,...data.championships.flatMap(event=>event.photos)]){
   if(!localVideoReference.test(item?.video))continue;
   const file=await localVideoTransaction('readonly',store=>store.get(item.video));
@@ -305,6 +367,10 @@ async function exportPublication(){
   item.video=await fileDataURL(file);
  }
  return data;
+}
+async function exportPublication(){
+ const {data}=await readAdmin();
+ return resolvePublicationVideos(data);
 }
 
 async function upload(file){
@@ -369,4 +435,4 @@ async function watch(row,changed){
 function ranking(source,gender,medal=null){const overall=gender==='Geral';const rows=source.athletes.filter(a=>!a.rankHidden&&(overall?['Masculino','Feminino'].includes(a.gender):a.gender===gender)).map(a=>({...a,medalCounts:{Ouro:0,Prata:0,Bronze:0},totalMedals:0,points:0}));const byId=new Map(rows.map(a=>[a.id,a]));for(const c of source.championships)for(const r of c.results){const a=byId.get(r.athlete);if(a&&Object.hasOwn(a.medalCounts,r.medal)){a.medalCounts[r.medal]++;a.totalMedals++;a.points+=source.points[r.medal]||0}}const general=overall
   ? (a,b)=>b.totalMedals-a.totalMedals||b.points-a.points||b.medalCounts.Ouro-a.medalCounts.Ouro||a.name.localeCompare(b.name,'pt-BR')
   : (a,b)=>(source.rankingMode==='manual'?((Number(a.rankPriority)||999999)-(Number(b.rankPriority)||999999)):source.rankingMode==='points'?b.points-a.points:b.totalMedals-a.totalMedals)||b.medalCounts.Ouro-a.medalCounts.Ouro||b.points-a.points||a.name.localeCompare(b.name,'pt-BR');return rows.filter(a=>!medal||a.medalCounts[medal]>0).sort((a,b)=>medal?(b.medalCounts[medal]-a.medalCounts[medal]||b.totalMedals-a.totalMedals||b.points-a.points||a.name.localeCompare(b.name,'pt-BR')):general(a,b));}
-return {instagramPost,instagramCover,instagramProfile,whatsappLink,whatsappNumber,productSizes,empty,clone,image,video,videoSources,normalize,read,publicData,exportPublication,save,readDraft,saveDraft,clearDraft,upload,watch,ranking,belts,canonicalBelt};})();
+return {instagramPost,instagramCover,instagramProfile,whatsappLink,whatsappNumber,productSizes,empty,clone,image,video,videoSources,normalize,signInAdmin,readAdmin,publicData,exportPublication,publishAdmin,readDraft,saveDraft,clearDraft,upload,watch,ranking,belts,canonicalBelt};})();
