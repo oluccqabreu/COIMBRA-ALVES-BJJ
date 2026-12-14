@@ -220,10 +220,35 @@ const supabase=globalThis.COIMBRA_PUBLICATION?.supabase;
 let adminToken='';
 const publicationPath='/rest/v1/site_publication?id=eq.true&select=revision,content';
 
-async function supabaseRequest(path,{token='',...options}={}){
+async function supabaseRequest(path,{token='',timeoutMs,...options}={}){
  const headers={apikey:supabase.publishableKey,...options.headers};
  if(token)headers.Authorization='Bearer '+token;
- return fetch(supabase.url+path,{...options,headers,signal:AbortSignal.timeout(options.method==='PATCH'?30000:5000)});
+ if(timeoutMs===undefined)timeoutMs=options.method==='PATCH'?30000:5000;
+ return fetch(supabase.url+path,{...options,headers,signal:AbortSignal.timeout(timeoutMs)});
+}
+const mediaBucket='site-photos';
+const mediaExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
+function publicMediaURL(path){
+ return supabase.url+'/storage/v1/object/public/'+mediaBucket+'/'+path.split('/').map(encodeURIComponent).join('/');
+}
+async function uploadStorageFile(file){
+ const extension=mediaExtensions[file.type];
+ if(!extension)throw Error('Formato de mídia não aceito pelo armazenamento.');
+ const path=crypto.randomUUID()+'.'+extension;
+ const response=await supabaseRequest('/storage/v1/object/'+mediaBucket+'/'+path,{
+  token:adminToken,
+  timeoutMs:120000,
+  method:'POST',
+  headers:{'Content-Type':file.type},
+  body:file
+ });
+ if(response.status===401||response.status===403)throw Error('A sessão expirou ou não tem permissão para enviar mídias. Entre novamente ou confira as permissões do bucket site-photos.');
+ if(!response.ok){
+  let detail='';
+  try{const body=await response.json();detail=body.message||body.error||body.error_description||''}catch{}
+  throw Error('Falha ao enviar mídia para o Supabase Storage (HTTP '+response.status+')'+(detail?': '+detail:'.'));
+ }
+ return publicMediaURL(path);
 }
 
 async function readCloudPublication(){
@@ -252,14 +277,55 @@ async function signInAdmin(email,password){
 
 async function readAdmin(){
  if(!supabase)return read();
- const row=await readCloudPublication();
- const data=row.revision>0?publishedData(row.content):(await read()).data;
- return {data,revision:row.revision,mode:'supabase'};
+ try{
+  const row=await readCloudPublication();
+  const data=row.revision>0?publishedData(row.content):(await read()).data;
+  return {data,revision:row.revision,mode:'supabase'};
+ }catch(error){
+  const draft=await readDraft();
+  if(draft&&Number.isSafeInteger(draft.revision)&&draft.revision>=0){
+   console.warn('Conteúdo recuperado do rascunho local porque a publicação no Supabase demorou demais.',error);
+   return {data:draft.data,revision:draft.revision,mode:'supabase',recoveredDraft:true};
+  }
+  throw error;
+ }
+}
+
+async function publishMedia(data,onStored){
+ const visit=async value=>{
+  if(Array.isArray(value)){
+   for(let index=0;index<value.length;index++)value[index]=await visit(value[index]);
+   return value;
+  }
+  if(!value||typeof value!=='object')return value;
+  for(const [key,item] of Object.entries(value)){
+   if(typeof item==='string'&&localVideoReference.test(item)){
+    const file=await localVideoTransaction('readonly',store=>store.get(item));
+    if(!file)throw Error('Um vídeo do rascunho não está disponível neste navegador. Não limpe os dados do site; tente novamente no navegador onde o vídeo foi enviado.');
+    value[key]=await uploadStorageFile(file);
+    await onStored?.();
+   }else if(typeof item==='string'&&/^data:(?:image\/(?:jpeg|png|webp)|video\/(?:mp4|webm));base64,/i.test(item)){
+    const blob=await fetch(item).then(response=>response.blob());
+    value[key]=await uploadStorageFile(blob);
+    await onStored?.();
+   }else if(item&&typeof item==='object'){
+    value[key]=await visit(item);
+   }
+  }
+  return value;
+ };
+ return visit(data);
 }
 
 async function publishAdmin(data,revision){
  if(!supabase)return save(data,revision);
- const content=await resolvePublicationVideos(normalize(clone(data)));
+ const content=normalize(clone(data));
+ const saveConvertedMedia=async()=>{
+  for(const key of Object.keys(data))delete data[key];
+  Object.assign(data,clone(content));
+  await saveDraft(data,revision);
+ };
+ await publishMedia(content,saveConvertedMedia);
  const response=await supabaseRequest(publicationPath+'&revision=eq.'+revision,{
   token:adminToken,
   method:'PATCH',
@@ -386,6 +452,7 @@ async function upload(file){
  if(!imageTypes.has(file.type)&&!isVideo)throw new Error('Use JPEG, PNG, WebP, MP4 ou WebM.');
  if(file.size===0)throw new Error('O arquivo selecionado está vazio.');
  if(file.size>maxMB*1024*1024)throw new Error(`O limite para este arquivo é ${maxMB} MB.`);
+ if(supabase&&adminToken)return uploadStorageFile(file);
  if(isVideo){
   const reference='local-video:'+crypto.randomUUID();
   await localVideoTransaction('readwrite',store=>store.add(file,reference));
