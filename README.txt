@@ -16,6 +16,16 @@ hospedagem. O arquivo conteudo-publicado.json leva o conteúdo publicado na
 prévia, incluindo os vídeos enviados pelo painel. Gere e publique os
 ficheiros estáticos conforme os passos abaixo.
 
+PUBLICAÇÃO COM SUPABASE
+=======================
+
+O painel guarda imagens e vídeos públicos no bucket site-photos do Supabase
+Storage e publica apenas os endereços desses ficheiros no banco de dados.
+Execute as migrações de supabase/migrations em ordem. O bucket é público para
+permitir a exibição no site; apenas contas cadastradas em site_admins podem
+enviar ficheiros. Ao publicar um rascunho antigo, o painel transfere as mídias
+incorporadas para o Storage e mantém o rascunho recuperável até concluir.
+
 SEO TÉCNICO, PUBLICAÇÃO E GOOGLE
 ================================
 
