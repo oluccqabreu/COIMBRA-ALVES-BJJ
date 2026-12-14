@@ -267,7 +267,14 @@ async function publishAdmin(data,revision){
   body:JSON.stringify({content,revision:revision+1})
  });
  if(response.status===401||response.status===403)throw Error('A sessão expirou ou perdeu acesso. Abra o painel novamente para entrar.');
- if(!response.ok)throw Error('Falha ao publicar no Supabase (HTTP '+response.status+').');
+ if(!response.ok){
+  let detail='';
+  try{
+   const body=await response.json();
+   detail=body.message||body.details||body.hint||body.error_description||body.error||'';
+  }catch{}
+  throw Error('Falha ao publicar no Supabase (HTTP '+response.status+')'+(detail?': '+detail:' com erro não detalhado.') );
+ }
  const [row]=await response.json();
  if(!row)throw Error('A publicação mudou ou a conta perdeu o acesso. Recarregue o painel.');
  return row.revision;
