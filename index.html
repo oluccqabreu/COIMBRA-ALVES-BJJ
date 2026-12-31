@@ -2902,10 +2902,10 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
     return `<button type="button" class="photo-trigger" aria-haspopup="dialog" aria-label="${label?'Ampliar foto: '+label:'Ampliar foto'}"><img src="${src}" alt="${label}" loading="lazy" decoding="async"></button>`;
   }
 
-  function galleryMedia(image,video,label){
+  function galleryMedia(image,video,label,loop=true){
     return video
       ? `<button type="button" class="gallery-video-trigger" data-gallery-video="${esc(video)}" data-video-title="${label}" aria-label="${label?'Reproduzir '+label:'Reproduzir v\u00eddeo'}">
-          <video muted playsinline preload="metadata" aria-hidden="true">${Coimbra.videoSources(video).map(source=>`<source src="${esc(source)}">`).join('')}</video>
+          <video autoplay muted playsinline preload="metadata"${loop?' loop':''} aria-hidden="true">${Coimbra.videoSources(video).map(source=>`<source src="${esc(source)}">`).join('')}</video>
           <span class="gallery-video-play">${icon('i-video-play')}</span>
         </button>`
       : photoPreview(image,label);
@@ -3035,7 +3035,7 @@ if(loaded.error){const warning=document.createElement('div');warning.textContent
     let position=0,elapsed=0,last=performance.now();
     function show(){
       const item=items[position];
-      if(item?.video)media.innerHTML=galleryMedia(item.image,item.video,item.title);
+      if(item?.video){media.innerHTML=galleryMedia(item.image,item.video,item.title,false);media.querySelector('video')?.addEventListener('ended',()=>move(1),{once:true});}
       else media.innerHTML=`<img class="hero-art-img" src="${item?.image||'assets/icone.png'}" alt="${item?.title||''}">`;
       caption.textContent=item?.title?captionText(item.title):'Todo dia, um passo à frente.';
       art.classList.toggle('hero-has-video',Boolean(item?.video));
@@ -3619,6 +3619,9 @@ function initGalleryPlayer(){
   }
   syncTime();
   syncVolume();
+  video.muted=false;
+  video.volume=1;
+  syncVolume();
   dialog.showModal();
   playNextSource();
  });
@@ -3654,6 +3657,7 @@ function initGalleryPlayer(){
  document.addEventListener('fullscreenchange',()=>fullscreen.setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Tela cheia'));
  for(const event of ['loadedmetadata','durationchange','timeupdate','emptied'])video.addEventListener(event,syncTime);
  for(const event of ['play','pause','ended'])video.addEventListener(event,syncPlayback);
+ video.addEventListener('ended',()=>{if(dialog.open)dialog.close()});
  video.addEventListener('volumechange',syncVolume);
  video.addEventListener('error',()=>{
   if(!dialog.open)return;
