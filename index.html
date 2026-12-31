@@ -1747,6 +1747,9 @@ html body .site-footer{border-color:var(--line)}
 html body .footer-wrap{justify-content:space-between;text-transform:none;letter-spacing:0}
 .footer-brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:var(--text)}
 .footer-brand img{display:block;width:100px;height:auto}
+.footer-credit{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;letter-spacing:0;text-transform:none;white-space:nowrap}
+.footer-credit a{display:inline-flex;align-items:center;gap:4px;color:var(--text);font-weight:700;text-decoration:none}
+.footer-credit a:hover{text-decoration:underline;text-underline-offset:3px}
 #homeGallery.gallery-is-empty{display:none}
 .ambient-loop::before,.ambient-loop::after{opacity:.4}
 .ambient-loop::before{animation-duration:21s}
@@ -2555,7 +2558,7 @@ html.intro-seen #preloader{display:none}
   </div>
 </dialog>
 <footer class="site-footer">
-<div class="container footer-wrap"><a class="footer-brand" href="#inicio"><img class="brand-logo" src="assets/logo.png?v=transparente" alt="Coimbra Alves BJJ" width="680" height="299" loading="lazy" decoding="async"/></a><button aria-label="Pausar animações ambientais" class="motion-toggle" id="motionToggle" type="button"></button></div>
+<div class="container footer-wrap"><a class="footer-brand" href="#inicio"><img class="brand-logo" src="assets/logo.png?v=transparente" alt="Coimbra Alves BJJ" width="680" height="299" loading="lazy" decoding="async"/></a><p class="footer-credit">Desenvolvido por: <a href="https://codexcompany.com.br" target="_blank" rel="noopener noreferrer">CODEX COMPANY</a></p><button aria-label="Pausar animações ambientais" class="motion-toggle" id="motionToggle" type="button"></button></div>
 </footer>
 <script src="data.js?v=supabase-leitura"></script><script>(async()=>{
 const loaded=await Coimbra.publicData();
